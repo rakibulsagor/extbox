@@ -40,10 +40,13 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: darkBg,
+      fontFamily: 'Roboto',
       appBarTheme: const AppBarTheme(
         backgroundColor: darkBg,
         foregroundColor: darkOnBg,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 56,
       ),
       cardTheme: CardThemeData(
         color: darkSurface,
@@ -54,6 +57,8 @@ class AppTheme {
         ),
       ),
       dividerColor: darkOutline,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
     );
   }
 
@@ -74,10 +79,13 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: lightBg,
+      fontFamily: 'Roboto',
       appBarTheme: const AppBarTheme(
         backgroundColor: lightBg,
         foregroundColor: lightOnBg,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 56,
       ),
       cardTheme: CardThemeData(
         color: lightSurface,
@@ -88,6 +96,62 @@ class AppTheme {
         ),
       ),
       dividerColor: lightOutline,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
     );
   }
+}
+
+/// Stitch typography styles.
+class AppText {
+  static const title = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w500,
+    height: 28 / 20,
+    letterSpacing: 0,
+  );
+  static const fileName = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 24 / 16,
+    letterSpacing: 0.1,
+  );
+  static const fileNameMedium = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    height: 24 / 16,
+    letterSpacing: 0.1,
+  );
+  static const details = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 16 / 12,
+    letterSpacing: 0.2,
+  );
+  static const detailsMedium = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 16 / 12,
+    letterSpacing: 0.2,
+  );
+  static const mono = TextStyle(
+    fontFamily: 'monospace',
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    height: 18 / 12,
+  );
+}
+
+/// Convenience theme colors matching the Stitch design tokens.
+extension ExtBoxContext on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  Color get bgColor => isDark ? AppTheme.darkBg : AppTheme.lightBg;
+  Color get surfaceColor => isDark ? AppTheme.darkSurface : AppTheme.lightSurface;
+  Color get surfaceElevatedColor =>
+      isDark ? AppTheme.darkSurfaceElevated : AppTheme.lightSurfaceElevated;
+  Color get outlineColor => isDark ? AppTheme.darkOutline : AppTheme.lightOutline;
+  Color get subtextColor => isDark ? AppTheme.darkSubtext : AppTheme.lightSubtext;
+  Color get onSurfaceColor => isDark ? AppTheme.darkOnBg : AppTheme.lightOnBg;
+  Color get accentTextColor => isDark ? kGold : AppTheme.lightAccentText;
+  Color get dangerColor => isDark ? AppTheme.darkDanger : AppTheme.lightDanger;
 }

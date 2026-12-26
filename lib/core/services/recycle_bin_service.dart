@@ -91,13 +91,12 @@ class RecycleBinService {
     await _storage.saveRecycle([]);
   }
 
-  /// Restore a recycled file back to its original folder (best effort).
+  /// Restore a recycled file back to its original path (best effort).
   Future<bool> restore(RecycleEntry entry) async {
     try {
-      final bytes = await File(entry.recyclePath).readAsBytes();
-      await SafService.instance.stream.writeFileUriBytes(
+      await SafService.instance.restoreFromLocal(
+        entry.recyclePath,
         entry.originalUri,
-        bytes,
       );
       await deletePermanently(entry);
       return true;

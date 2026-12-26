@@ -21,4 +21,6 @@ class FolderService {
     list.removeWhere((e) => e.uri == uri);
     await _storage.saveFolders(list);
   }
+
+  Future<void> clear() => _storage.saveFolders([]);
 }

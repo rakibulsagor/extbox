@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:chewie/chewie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -26,7 +28,9 @@ class _VideoViewerState extends State<VideoViewer> {
 
   Future<void> _init() async {
     try {
-      final vc = VideoPlayerController.contentUri(Uri.parse(widget.uri));
+      final vc = widget.uri.startsWith('content://')
+          ? VideoPlayerController.contentUri(Uri.parse(widget.uri))
+          : VideoPlayerController.file(File(widget.uri));
       await vc.initialize();
       final cc = ChewieController(
         videoPlayerController: vc,

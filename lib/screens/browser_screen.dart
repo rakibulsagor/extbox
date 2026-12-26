@@ -2,15 +2,16 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../core/models/fs_entry.dart';
 import '../core/services/favorites_service.dart';
 import '../core/services/recycle_bin_service.dart';
 import '../core/services/saf_service.dart';
 import '../core/services/storage_service.dart';
 import '../core/services/thumbnail_cache.dart';
-import 'package:open_filex/open_filex.dart';
-import 'package:share_plus/share_plus.dart';
-
+import '../core/theme.dart';
 import '../core/utils.dart';
 import 'viewer_screen.dart';
 
@@ -32,11 +33,13 @@ class _BrowserScreenState extends State<BrowserScreen> {
   final _saf = SafService.instance;
   final _storage = AppStorage();
 
-  List<dynamic> _entries = []; // SafDocumentFile
+  List<FsEntry> _entries = [];
   bool _loading = true;
+  String? _error;
   String _viewMode = 'grid';
   String _sort = 'name';
   String _query = '';
+  bool _showSearch = false;
   final Set<String> _selected = {};
   bool _selectionMode = false;
 
@@ -54,7 +57,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
   }
 
   Future<void> _reload() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final list = await _saf.list(widget.folderUri);
       if (!mounted) return;
@@ -64,32 +70,32 @@ class _BrowserScreenState extends State<BrowserScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _error = 'Could not read this folder';
+        _loading = false;
+      });
     }
   }
 
-  List<dynamic> get _filtered {
-    var list = List<dynamic>.from(_entries);
+  List<FsEntry> get _filtered {
+    var list = List<FsEntry>.from(_entries);
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
-      list = list.where((e) => (e.name as String).toLowerCase().contains(q)).toList();
+      list = list.where((e) => e.name.toLowerCase().contains(q)).toList();
     }
     list.sort((a, b) {
       switch (_sort) {
         case 'date':
-          return (b.lastModified as int).compareTo(a.lastModified as int);
+          return b.lastModified.compareTo(a.lastModified);
         case 'size':
-          return (b.length as int).compareTo(a.length as int);
+          return b.length.compareTo(a.length);
         case 'type':
-          return fileExt(a.name as String).compareTo(fileExt(b.name as String));
+          return fileExt(a.name).compareTo(fileExt(b.name));
         case 'name':
         default:
-          return (a.name as String)
-              .toLowerCase()
-              .compareTo((b.name as String).toLowerCase());
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       }
     });
-    // Folders first.
     list.sort((a, b) {
       if (a.isDir == b.isDir) return 0;
       return a.isDir ? -1 : 1;
@@ -97,40 +103,40 @@ class _BrowserScreenState extends State<BrowserScreen> {
     return list;
   }
 
-  void _openEntry(dynamic e) {
+  void _openEntry(FsEntry e) {
+    if (_selectionMode) {
+      _toggleSelect(e.uri);
+      return;
+    }
     if (e.isDir) {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => BrowserScreen(folderUri: e.uri as String, folderName: e.name as String),
+          builder: (_) =>
+              BrowserScreen(folderUri: e.uri, folderName: e.name),
         ),
       ).then((_) => _reload());
       return;
     }
-    if (_selectionMode) {
-      _toggleSelect(e.uri as String);
-      return;
-    }
-    // Open viewer.
     final imageUris = _filtered
-        .where((x) => !x.isDir && isImageName(x.name as String))
-        .map((x) => x.uri as String)
+        .where((x) => !x.isDir && isImageName(x.name))
+        .map((x) => x.uri)
         .toList();
-    final idx = imageUris.indexOf(e.uri as String);
+    final idx = imageUris.indexOf(e.uri);
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ViewerScreen(
-          uri: e.uri as String,
-          name: e.name as String,
-          size: e.length as int,
-          lastModified: e.lastModified as int,
+          uri: e.uri,
+          name: e.name,
+          size: e.length,
+          lastModified: e.lastModified,
           imageUris: imageUris,
           imageIndex: idx < 0 ? 0 : idx,
           folderUri: widget.folderUri,
         ),
       ),
-    );
+    ).then((_) => _reload());
   }
 
   void _toggleSelect(String uri) {
@@ -144,234 +150,257 @@ class _BrowserScreenState extends State<BrowserScreen> {
     });
   }
 
-  Future<void> _showActions(dynamic e) async {
-    final isDir = e.isDir as bool;
+  FsEntry? _byUri(String uri) {
+    for (final e in _entries) {
+      if (e.uri == uri) return e;
+    }
+    return null;
+  }
+
+  Future<void> _showActions(FsEntry e) async {
+    if (_selectionMode) return;
     await showModalBottomSheet(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.open_in_new),
-              title: const Text('Open with'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                await _openWith(e.uri as String);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.share),
-              title: const Text('Share'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                await _share([e.uri as String], [e.name as String]);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: const Text('Details'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showDetails(e);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy),
-              title: const Text('Copy path'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Clipboard.setData(ClipboardData(text: e.uri as String));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Path copied')),
-                );
-              },
-            ),
-            if (!isDir)
-              ListTile(
-                leading: const Icon(Icons.edit),
-                title: const Text('Rename'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _rename(e);
-                },
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: ctx.surfaceColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          border: Border(
+            top: BorderSide(color: ctx.outlineColor),
+            left: BorderSide(color: ctx.outlineColor),
+            right: BorderSide(color: ctx.outlineColor),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ctx.outlineColor,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            if (!isDir)
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: const Text('Delete'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _deleteSingle(e);
-                },
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(e.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.fileNameMedium
+                              .copyWith(color: ctx.onSurfaceColor)),
+                    ),
+                  ],
+                ),
               ),
-            if (!isDir)
-              ListTile(
-                leading: const Icon(Icons.star_outline),
-                title: const Text('Add to favorites'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await FavoritesService.instance
-                      .add(e.uri as String, e.name as String);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Added to favorites')),
-                    );
-                  }
-                },
+              Divider(height: 1, color: ctx.outlineColor),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _sheetAction(ctx, Icons.open_in_new, 'Open with', () async {
+                        Navigator.pop(ctx);
+                        await _openWith(e.uri);
+                      }),
+                      _sheetAction(ctx, Icons.share, 'Share', () async {
+                        Navigator.pop(ctx);
+                        await _share([e.uri], [e.name]);
+                      }),
+                      _sheetAction(ctx, Icons.info_outline, 'Details', () {
+                        Navigator.pop(ctx);
+                        _showDetails(e);
+                      }),
+                      _sheetAction(ctx, Icons.copy, 'Copy path', () {
+                        Navigator.pop(ctx);
+                        Clipboard.setData(ClipboardData(text: e.uri));
+                        _snack('Path copied');
+                      }),
+                      if (!e.isDir)
+                        _sheetAction(ctx, Icons.edit, 'Rename', () {
+                          Navigator.pop(ctx);
+                          _rename(e);
+                        }),
+                      if (!e.isDir)
+                        _sheetAction(
+                            ctx, Icons.delete_outline, 'Delete', () {
+                          Navigator.pop(ctx);
+                          _deleteSingle(e);
+                        }, danger: true),
+                      if (!e.isDir)
+                        _sheetAction(ctx, Icons.star_outline, 'Add to favorites',
+                            () async {
+                          Navigator.pop(ctx);
+                          await FavoritesService.instance.add(e.uri, e.name);
+                          _snack('Added to favorites');
+                        }),
+                      _sheetAction(ctx, Icons.checklist, 'Select multiple', () {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _selectionMode = true;
+                          _selected.add(e.uri);
+                        });
+                      }),
+                      const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
               ),
-            ListTile(
-              leading: const Icon(Icons.checklist),
-              title: const Text('Select multiple'),
-              onTap: () {
-                Navigator.pop(ctx);
-                setState(() {
-                  _selectionMode = true;
-                  _selected.add(e.uri as String);
-                });
-              },
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Widget _sheetAction(
+      BuildContext ctx, IconData icon, String label, VoidCallback onTap,
+      {bool danger = false}) {
+    final color = danger ? ctx.dangerColor : ctx.onSurfaceColor;
+    return ListTile(
+      minTileHeight: 48,
+      leading: Icon(icon, size: 22, color: color),
+      title: Text(label, style: AppText.fileName.copyWith(color: color)),
+      onTap: onTap,
+    );
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _openWith(String uri) async {
     try {
       await OpenFilex.open(uri);
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open file')),
-        );
-      }
+      _snack('Could not open file');
     }
   }
 
-  void _showDetails(dynamic e) {
+  void _showDetails(FsEntry e) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(e.name as String),
+        title: Text(e.name, style: AppText.fileNameMedium),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Size: ${formatBytes(e.length as int)}'),
-            Text('Modified: ${formatDate(e.lastModified as int)}'),
+            Text('Size: ${formatBytes(e.length)}',
+                style: AppText.details.copyWith(color: ctx.subtextColor)),
+            Text('Modified: ${formatDate(e.lastModified)}',
+                style: AppText.details.copyWith(color: ctx.subtextColor)),
             const SizedBox(height: 8),
-            SelectableText(e.uri as String, style: const TextStyle(fontSize: 12)),
+            SelectableText(e.uri, style: AppText.mono),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close')),
         ],
       ),
     );
   }
 
-  Future<void> _rename(dynamic e) async {
-    final controller = TextEditingController(text: e.name as String);
+  Future<void> _rename(FsEntry e) async {
+    final controller = TextEditingController(text: e.name);
     final newName = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Rename'),
-        content: TextField(controller: controller),
+        content: TextField(controller: controller, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Rename')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: const Text('Rename')),
         ],
       ),
     );
-    if (newName == null || newName.trim().isEmpty || newName == e.name) return;
+    if (newName == null || newName.trim().isEmpty || newName.trim() == e.name) {
+      return;
+    }
     try {
-      await _saf.rename(e.uri as String, e.isDir as bool, newName.trim());
+      await _saf.rename(e.uri, e.isDir, newName.trim());
       await _reload();
     } catch (err) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Rename failed: $err')),
-        );
-      }
+      _snack('Rename failed');
     }
   }
 
-  Future<void> _deleteSingle(dynamic e) async {
+  Future<bool> _confirm(String title, String message) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete?'),
-        content: Text('Move "${e.name}" to recycle bin?'),
+        title: Text(title),
+        content: Text(message, style: AppText.fileName),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Delete', style: TextStyle(color: ctx.dangerColor)),
+          ),
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      if (e.isDir) {
-        await _saf.delete(e.uri as String, true);
-      } else {
-        await RecycleBinService.instance.moveToBin(
-          uri: e.uri as String,
-          name: e.name as String,
-          size: e.length as int,
-        );
-        await _saf.delete(e.uri as String, false);
-      }
-      await _reload();
-    } catch (err) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Delete failed: $err')),
-        );
-      }
+    return ok == true;
+  }
+
+  Future<void> _moveOne(FsEntry e) async {
+    if (e.isDir) {
+      await _saf.delete(e.uri, true);
+    } else {
+      await RecycleBinService.instance
+          .moveToBin(uri: e.uri, name: e.name, size: e.length);
+      await _saf.delete(e.uri, false);
     }
   }
 
-  Future<void> _share(List<String> uris, List<String> names) async {
+  Future<void> _deleteSingle(FsEntry e) async {
+    final ok = await _confirm(
+        'Delete?', 'Move "${e.name}" to the recycle bin?');
+    if (!ok) return;
+    try {
+      await _moveOne(e);
+      await _reload();
+    } catch (err) {
+      _snack('Delete failed');
+    }
+  }
+
+  Future<void> _share(List<String> paths, List<String> names) async {
     try {
       await Share.shareXFiles([
-        for (int i = 0; i < uris.length; i++)
-          XFile(uris[i], name: i < names.length ? names[i] : null),
+        for (int i = 0; i < paths.length; i++)
+          XFile(paths[i], name: i < names.length ? names[i] : null),
       ]);
     } catch (err) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Share failed: $err')),
-        );
-      }
+      _snack('Share failed');
     }
   }
 
   Future<void> _deleteSelected() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete selected?'),
-        content: Text('Move ${_selected.length} item(s) to recycle bin?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await _confirm('Delete selected?',
+        'Move ${_selected.length} item(s) to the recycle bin?');
+    if (!ok) return;
     for (final uri in _selected.toList()) {
-      final e = _entries.firstWhere((x) => x.uri == uri, orElse: () => null);
+      final e = _byUri(uri);
       if (e == null) continue;
       try {
-        if (e.isDir) {
-          await _saf.delete(uri, true);
-        } else {
-          await RecycleBinService.instance.moveToBin(
-            uri: uri,
-            name: e.name as String,
-            size: e.length as int,
-          );
-          await _saf.delete(uri, false);
-        }
+        await _moveOne(e);
       } catch (_) {}
     }
     _selected.clear();
@@ -381,16 +410,12 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   Future<void> _favoriteSelected() async {
     for (final uri in _selected) {
-      final e = _entries.firstWhere((x) => x.uri == uri, orElse: () => null);
+      final e = _byUri(uri);
       if (e != null && !e.isDir) {
-        await FavoritesService.instance.add(uri, e.name as String);
+        await FavoritesService.instance.add(uri, e.name);
       }
     }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Added to favorites')),
-      );
-    }
+    _snack('Added to favorites');
     _selected.clear();
     _selectionMode = false;
     setState(() {});
@@ -399,7 +424,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
   Future<void> _shareSelected() async {
     final uris = _selected.toList();
     final names = uris
-        .map((u) => _entries.firstWhere((x) => x.uri == u).name as String)
+        .map((u) => _byUri(u)?.name ?? '')
+        .where((n) => n.isNotEmpty)
         .toList();
     await _share(uris, names);
     _selected.clear();
@@ -411,19 +437,165 @@ class _BrowserScreenState extends State<BrowserScreen> {
   Widget build(BuildContext context) {
     final items = _filtered;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.folderName),
-        actions: [
-          IconButton(
-            icon: Icon(_viewMode == 'grid' ? Icons.view_list : Icons.grid_view),
-            onPressed: () async {
-              _viewMode = _viewMode == 'grid' ? 'list' : 'grid';
-              await _storage.saveViewMode(_viewMode);
-              setState(() {});
-            },
+      appBar: _selectionMode ? _selectionAppBar(context) : _normalAppBar(context, items),
+      body: Column(
+        children: [
+          if (_showSearch && !_selectionMode) _searchBar(context),
+          if (!_selectionMode) _listHeader(context, items),
+          Expanded(child: _content(context, items)),
+        ],
+      ),
+      bottomNavigationBar: _selectionMode ? _selectionBar(context) : null,
+    );
+  }
+
+  PreferredSizeWidget _normalAppBar(BuildContext context, List<FsEntry> items) {
+    return AppBar(
+      titleSpacing: 0,
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(widget.folderName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.title.copyWith(color: context.onSurfaceColor)),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: context.surfaceColor,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: context.outlineColor),
+            ),
+            child: Text('${items.length}',
+                style: AppText.mono.copyWith(color: context.subtextColor)),
+          ),
+        ],
+      ),
+      shape: Border(bottom: BorderSide(color: context.outlineColor)),
+      actions: [
+        IconButton(
+          tooltip: 'Refresh',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: Icon(Icons.refresh, size: 22, color: context.onSurfaceColor),
+          onPressed: _reload,
+        ),
+        IconButton(
+          tooltip: 'Search',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: Icon(
+            _showSearch ? Icons.search_off : Icons.search,
+            size: 22,
+            color: _showSearch ? context.accentTextColor : context.onSurfaceColor,
+          ),
+          onPressed: () => setState(() {
+            _showSearch = !_showSearch;
+            if (!_showSearch) _query = '';
+          }),
+        ),
+        IconButton(
+          tooltip: 'Toggle view',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: Icon(
+            _viewMode == 'grid' ? Icons.view_list : Icons.grid_view,
+            size: 22,
+            color: context.onSurfaceColor,
+          ),
+          onPressed: () async {
+            _viewMode = _viewMode == 'grid' ? 'list' : 'grid';
+            await _storage.saveViewMode(_viewMode);
+            setState(() {});
+          },
+        ),
+      ],
+    );
+  }
+
+  PreferredSizeWidget _selectionAppBar(BuildContext context) {
+    return AppBar(
+      titleSpacing: 0,
+      leading: IconButton(
+        tooltip: 'Cancel selection',
+        icon: Icon(Icons.close, color: context.onSurfaceColor),
+        onPressed: () => setState(() {
+          _selected.clear();
+          _selectionMode = false;
+        }),
+      ),
+      title: Text('${_selected.length} selected',
+          style: AppText.title.copyWith(color: context.accentTextColor)),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Center(
+            child: Text('Tap to toggle',
+                style:
+                    AppText.details.copyWith(color: context.subtextColor)),
+          ),
+        ),
+      ],
+      shape: Border(bottom: BorderSide(color: kGold)),
+    );
+  }
+
+  Widget _searchBar(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        border: Border(bottom: BorderSide(color: context.outlineColor)),
+      ),
+      child: TextField(
+        autofocus: true,
+        style: AppText.fileName.copyWith(color: context.onSurfaceColor),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: context.bgColor,
+          prefixIcon: Icon(Icons.search, size: 20, color: context.subtextColor),
+          hintText: 'Search in folder',
+          hintStyle: AppText.fileName.copyWith(color: context.subtextColor),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: context.outlineColor),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: kGold),
+          ),
+        ),
+        onChanged: (v) => setState(() => _query = v),
+      ),
+    );
+  }
+
+  Widget _listHeader(BuildContext context, List<FsEntry> items) {
+    const labels = {
+      'name': 'Name (A-Z)',
+      'date': 'Date',
+      'size': 'Size',
+      'type': 'Type',
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              _query.isEmpty
+                  ? '${items.length} ITEM${items.length == 1 ? '' : 'S'}'
+                  : '${items.length} RESULT${items.length == 1 ? '' : 'S'}',
+              style: AppText.detailsMedium.copyWith(
+                color: context.subtextColor,
+                letterSpacing: 0.8,
+              ),
+            ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.sort),
+            initialValue: _sort,
             onSelected: (v) async {
               _sort = v;
               await _storage.saveSort(v);
@@ -435,166 +607,281 @@ class _BrowserScreenState extends State<BrowserScreen> {
               PopupMenuItem(value: 'size', child: Text('Size')),
               PopupMenuItem(value: 'type', child: Text('Type')),
             ],
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search in folder',
-                border: OutlineInputBorder(),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: context.surfaceColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: context.outlineColor),
               ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _viewMode == 'grid'
-                    ? _buildGrid(items)
-                    : _buildList(items),
-          ),
-        ],
-      ),
-      bottomNavigationBar: _selectionMode
-          ? BottomAppBar(
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextButton.icon(
-                    icon: const Icon(Icons.share),
-                    label: const Text('Share'),
-                    onPressed: _selected.isEmpty ? null : _shareSelected,
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
-                    onPressed: _selected.isEmpty ? null : _deleteSelected,
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.star),
-                    label: const Text('Favorite'),
-                    onPressed: _selected.isEmpty ? null : _favoriteSelected,
-                  ),
+                  Icon(Icons.sort, size: 16, color: context.accentTextColor),
+                  const SizedBox(width: 4),
+                  Text(labels[_sort] ?? 'Name (A-Z)',
+                      style: AppText.detailsMedium
+                          .copyWith(color: context.onSurfaceColor)),
+                  Icon(Icons.arrow_drop_down,
+                      size: 16, color: context.subtextColor),
                 ],
               ),
-            )
-          : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildGrid(List<dynamic> items) {
+  Widget _content(BuildContext context, List<FsEntry> items) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Text(_error!,
+            style: AppText.fileName.copyWith(color: context.subtextColor)),
+      );
+    }
+    if (items.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.folder_off, size: 36, color: context.accentTextColor),
+            const SizedBox(height: 8),
+            Text(_query.isEmpty ? 'This folder is empty' : 'No matching files',
+                style: AppText.fileNameMedium
+                    .copyWith(color: context.onSurfaceColor)),
+          ],
+        ),
+      );
+    }
+    return _viewMode == 'grid' ? _buildGrid(items) : _buildList(items);
+  }
+
+  Widget _buildGrid(List<FsEntry> items) {
     return GridView.builder(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+        crossAxisCount: 2,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
+        childAspectRatio: 0.95,
       ),
       itemCount: items.length,
       itemBuilder: (ctx, i) => _gridItem(items[i]),
     );
   }
 
-  Widget _gridItem(dynamic e) {
-    final uri = e.uri as String;
-    final selected = _selected.contains(uri);
+  Widget _gridItem(FsEntry e) {
+    final selected = _selected.contains(e.uri);
     return GestureDetector(
       onTap: () => _openEntry(e),
       onLongPress: () => _showActions(e),
-      child: Stack(
-        children: [
-          Card(
-            child: Center(
-              child: e.isDir
-                  ? const Icon(Icons.folder, size: 40)
-                  : _thumb(e),
-            ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.surfaceColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? kGold : context.outlineColor,
+            width: selected ? 2 : 1,
           ),
-          if (_selectionMode)
-            Positioned(
-              top: 4,
-              left: 4,
-              child: Checkbox(
-                value: selected,
-                onChanged: (_) => _toggleSelect(uri),
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      color: context.bgColor,
+                      alignment: Alignment.center,
+                      child: e.isDir
+                          ? Icon(Icons.folder,
+                              size: 40, color: context.accentTextColor)
+                          : _thumb(e),
+                    ),
+                  ),
+                  if (_selectionMode)
+                    Positioned(
+                      top: 4,
+                      left: 4,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: selected ? kGold : context.surfaceColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: context.outlineColor),
+                        ),
+                        child: selected
+                            ? const Icon(Icons.check,
+                                size: 16, color: Colors.black)
+                            : null,
+                      ),
+                    ),
+                ],
               ),
             ),
-          Positioned(
-            bottom: 4,
-            left: 4,
-            right: 4,
-            child: Text(
-              e.name as String,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10),
-            ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(e.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.details
+                    .copyWith(color: context.onSurfaceColor)),
+            Text(e.isDir ? 'Folder' : formatBytes(e.length),
+                style: AppText.details.copyWith(color: context.subtextColor)),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _thumb(dynamic e) {
-    final kind = fileKind(e.name as String);
+  Widget _thumb(FsEntry e) {
+    final kind = fileKind(e.name);
     if (kind == FileKind.image) {
       return FutureBuilder<String?>(
-        future: ThumbnailCache.instance.get(e.uri as String),
+        future: ThumbnailCache.instance.get(e.uri),
         builder: (ctx, snap) {
           if (snap.data != null) {
-            return Image.file(
-              // ignore: avoid_dynamic_calls
-              _fileFromPath(snap.data!),
-              fit: BoxFit.cover,
-            );
+            return Image.file(File(snap.data!),
+                fit: BoxFit.cover, width: double.infinity);
           }
-          return const Icon(Icons.image, size: 32);
+          return Icon(Icons.image, size: 32, color: ctx.subtextColor);
         },
       );
     }
     if (kind == FileKind.video) {
       return FutureBuilder<String?>(
-        future: ThumbnailCache.instance.get(e.uri as String),
+        future: ThumbnailCache.instance.get(e.uri),
         builder: (ctx, snap) {
           if (snap.data != null) {
-            return Image.file(_fileFromPath(snap.data!), fit: BoxFit.cover);
+            return Image.file(File(snap.data!),
+                fit: BoxFit.cover, width: double.infinity);
           }
-          return const Icon(Icons.videocam, size: 32);
+          return Icon(Icons.smart_display,
+              size: 32, color: context.accentTextColor);
         },
       );
     }
-    return Icon(_iconFor(kind), size: 32);
+    return Icon(_iconFor(kind), size: 32, color: context.accentTextColor);
   }
 
-  File _fileFromPath(String path) => File(path);
-
-  Widget _buildList(List<dynamic> items) {
+  Widget _buildList(List<FsEntry> items) {
     return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       itemCount: items.length,
       itemBuilder: (ctx, i) {
         final e = items[i];
-        final uri = e.uri as String;
-        return ListTile(
-          leading: e.isDir
-              ? const Icon(Icons.folder)
-              : Icon(_iconFor(fileKind(e.name as String))),
-          title: Text(e.name as String),
-          subtitle: Text(formatBytes(e.length as int)),
-          trailing: _selectionMode
-              ? Checkbox(
-                  value: _selected.contains(uri),
-                  onChanged: (_) => _toggleSelect(uri),
-                )
-              : null,
+        final selected = _selected.contains(e.uri);
+        return GestureDetector(
           onTap: () => _openEntry(e),
           onLongPress: () => _showActions(e),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            constraints: const BoxConstraints(minHeight: 48),
+            decoration: BoxDecoration(
+              color: context.surfaceColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? kGold : context.outlineColor,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  e.isDir ? Icons.folder : _iconFor(fileKind(e.name)),
+                  size: 22,
+                  color: e.isDir
+                      ? context.accentTextColor
+                      : context.subtextColor,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(e.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.fileName
+                              .copyWith(color: context.onSurfaceColor)),
+                      Text(e.isDir ? 'Folder' : formatBytes(e.length),
+                          style: AppText.details
+                              .copyWith(color: context.subtextColor)),
+                    ],
+                  ),
+                ),
+                if (_selectionMode)
+                  Icon(
+                    selected ? Icons.check_circle : Icons.circle_outlined,
+                    size: 22,
+                    color: selected ? kGold : context.subtextColor,
+                  )
+                else
+                  Icon(Icons.chevron_right, color: context.subtextColor),
+              ],
+            ),
+          ),
         );
       },
+    );
+  }
+
+  Widget _selectionBar(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        border: Border(top: BorderSide(color: context.outlineColor)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              _selAction(context, Icons.share, 'Share', _selected.isEmpty
+                  ? null
+                  : _shareSelected),
+              _selAction(context, Icons.delete_outline, 'Delete',
+                  _selected.isEmpty ? null : _deleteSelected,
+                  danger: true),
+              _selAction(context, Icons.star, 'Favorite',
+                  _selected.isEmpty ? null : _favoriteSelected),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _selAction(BuildContext context, IconData icon, String label,
+      VoidCallback? onTap, {bool danger = false}) {
+    final color = onTap == null
+        ? context.subtextColor
+        : danger
+            ? context.dangerColor
+            : context.accentTextColor;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 64,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22, color: color),
+              const SizedBox(height: 4),
+              Text(label, style: AppText.detailsMedium.copyWith(color: color)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -614,4 +901,3 @@ class _BrowserScreenState extends State<BrowserScreen> {
     }
   }
 }
-

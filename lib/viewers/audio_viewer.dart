@@ -24,7 +24,11 @@ class _AudioViewerState extends State<AudioViewer> {
 
   Future<void> _init() async {
     try {
-      await _player.setAudioSource(AudioSource.uri(Uri.parse(widget.uri)));
+      await _player.setAudioSource(
+        widget.uri.startsWith('content://')
+            ? AudioSource.uri(Uri.parse(widget.uri))
+            : AudioSource.file(widget.uri),
+      );
       if (!mounted) return;
       setState(() => _loading = false);
     } catch (e) {

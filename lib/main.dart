@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/models/folder_entry.dart';
 import 'core/services/folder_service.dart';
+import 'core/services/saf_service.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme.dart';
 import 'screens/first_launch_screen.dart';
@@ -32,7 +34,25 @@ class _ExtBoxAppState extends State<ExtBoxApp> {
 
   Future<void> _load() async {
     final m = await _storage.loadThemeMode();
-    final folders = await FolderService.instance.load();
+    var folders = await FolderService.instance.load();
+    // Old builds stored SAF content:// URIs. Reset them for full storage.
+    if (folders.any((f) => !f.uri.startsWith('/'))) {
+      await FolderService.instance.clear();
+      folders = [];
+    }
+    if (folders.isEmpty) {
+      final granted = await SafService.instance.hasStoragePermission();
+      if (granted) {
+        final root = await SafService.instance.storageRoot();
+        final entry = FolderEntry(
+          uri: root,
+          name: 'Internal storage',
+          addedAt: DateTime.now(),
+        );
+        await FolderService.instance.add(entry);
+        folders = [entry];
+      }
+    }
     if (!mounted) return;
     setState(() {
       _mode = m == 'light' ? ThemeMode.light : ThemeMode.dark;
@@ -53,8 +73,8 @@ class _ExtBoxAppState extends State<ExtBoxApp> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return MaterialApp(
-        home: const Scaffold(body: Center(child: CircularProgressIndicator())),
+      return const MaterialApp(
+        home: Scaffold(body: Center(child: CircularProgressIndicator())),
       );
     }
     return MaterialApp(
