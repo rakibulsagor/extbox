@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'core/models/folder_entry.dart';
-import 'core/services/folder_service.dart';
 import 'core/services/saf_service.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme.dart';
@@ -24,7 +22,7 @@ class _ExtBoxAppState extends State<ExtBoxApp> {
   final _storage = AppStorage();
   ThemeMode _mode = ThemeMode.dark;
   bool _ready = false;
-  bool _hasFolders = false;
+  bool _granted = false;
 
   @override
   void initState() {
@@ -34,29 +32,11 @@ class _ExtBoxAppState extends State<ExtBoxApp> {
 
   Future<void> _load() async {
     final m = await _storage.loadThemeMode();
-    var folders = await FolderService.instance.load();
-    // Old builds stored SAF content:// URIs. Reset them for full storage.
-    if (folders.any((f) => !f.uri.startsWith('/'))) {
-      await FolderService.instance.clear();
-      folders = [];
-    }
-    if (folders.isEmpty) {
-      final granted = await SafService.instance.hasStoragePermission();
-      if (granted) {
-        final root = await SafService.instance.storageRoot();
-        final entry = FolderEntry(
-          uri: root,
-          name: 'Internal storage',
-          addedAt: DateTime.now(),
-        );
-        await FolderService.instance.add(entry);
-        folders = [entry];
-      }
-    }
+    final granted = await SafService.instance.hasStoragePermission();
     if (!mounted) return;
     setState(() {
       _mode = m == 'light' ? ThemeMode.light : ThemeMode.dark;
-      _hasFolders = folders.isNotEmpty;
+      _granted = granted;
       _ready = true;
     });
   }
@@ -67,7 +47,7 @@ class _ExtBoxAppState extends State<ExtBoxApp> {
   }
 
   void _onFirstLaunchDone() {
-    setState(() => _hasFolders = true);
+    setState(() => _granted = true);
   }
 
   @override
@@ -83,7 +63,7 @@ class _ExtBoxAppState extends State<ExtBoxApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _mode,
-      home: _hasFolders
+      home: _granted
           ? HomeScreen(onThemeChanged: setThemeMode, themeMode: _mode)
           : FirstLaunchScreen(onDone: _onFirstLaunchDone),
     );

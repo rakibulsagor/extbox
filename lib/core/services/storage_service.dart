@@ -16,6 +16,7 @@ class AppStorage {
   static const _kThemeMode = 'theme_mode'; // 'dark' | 'light'
   static const _kViewMode = 'view_mode'; // 'grid' | 'list'
   static const _kSort = 'sort'; // name|date|size|type
+  static const _kExtraExts = 'extra_exts';
 
   SharedPreferences? _prefs;
   Future<SharedPreferences> get _p async =>
@@ -125,5 +126,19 @@ class AppStorage {
   Future<void> saveSort(String sort) async {
     final p = await _p;
     await p.setString(_kSort, sort);
+  }
+
+  // ---- extra formats added from Extras ----
+  Future<List<String>> loadExtraExts() async {
+    final p = await _p;
+    final raw = p.getString(_kExtraExts);
+    if (raw == null) return [];
+    final list = jsonDecode(raw) as List<dynamic>;
+    return list.map((e) => e.toString()).toList();
+  }
+
+  Future<void> saveExtraExts(List<String> exts) async {
+    final p = await _p;
+    await p.setString(_kExtraExts, jsonEncode(exts));
   }
 }

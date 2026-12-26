@@ -3,10 +3,13 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
+import '../core/formats.dart';
 import '../core/models/fs_entry.dart';
 import '../core/services/favorites_service.dart';
+import '../core/services/media_index_service.dart';
 import '../core/services/recycle_bin_service.dart';
 import '../core/services/saf_service.dart';
 import '../core/services/storage_service.dart';
@@ -15,27 +18,21 @@ import '../core/theme.dart';
 import '../core/utils.dart';
 import 'viewer_screen.dart';
 
-class BrowserScreen extends StatefulWidget {
-  final String folderUri;
-  final String folderName;
+class FormatScreen extends StatefulWidget {
+  final FormatSpec spec;
 
-  const BrowserScreen({
-    super.key,
-    required this.folderUri,
-    required this.folderName,
-  });
+  const FormatScreen({super.key, required this.spec});
 
   @override
-  State<BrowserScreen> createState() => _BrowserScreenState();
+  State<FormatScreen> createState() => _FormatScreenState();
 }
 
-class _BrowserScreenState extends State<BrowserScreen> {
+class _FormatScreenState extends State<FormatScreen> {
   final _saf = SafService.instance;
   final _storage = AppStorage();
 
   List<FsEntry> _entries = [];
   bool _loading = true;
-  String? _error;
   String _viewMode = 'grid';
   String _sort = 'name';
   String _query = '';
@@ -43,38 +40,45 @@ class _BrowserScreenState extends State<BrowserScreen> {
   final Set<String> _selected = {};
   bool _selectionMode = false;
 
+  bool get _isMedia {
+    final k = fileKind('x.${widget.spec.exts.first}');
+    return k == FileKind.image || k == FileKind.video;
+  }
+
   @override
   void initState() {
     super.initState();
-    _loadPrefs();
-    _reload();
+    _viewMode = _isMedia ? 'grid' : 'list';
+    _loadSort();
+    _load();
   }
 
-  Future<void> _loadPrefs() async {
-    _viewMode = await _storage.loadViewMode();
+  Future<void> _loadSort() async {
     _sort = await _storage.loadSort();
     if (mounted) setState(() {});
   }
 
-  Future<void> _reload() async {
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    await MediaIndexService.instance.ensureLoaded();
+    final list = MediaIndexService.instance.filesForSpec(widget.spec);
+    if (!mounted) return;
     setState(() {
-      _loading = true;
-      _error = null;
+      _entries = list;
+      _loading = false;
     });
-    try {
-      final list = await _saf.list(widget.folderUri);
-      if (!mounted) return;
-      setState(() {
-        _entries = list;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not read this folder';
-        _loading = false;
-      });
-    }
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _loading = true);
+    MediaIndexService.instance.clear();
+    await MediaIndexService.instance.ensureLoaded(force: true);
+    final list = MediaIndexService.instance.filesForSpec(widget.spec);
+    if (!mounted) return;
+    setState(() {
+      _entries = list;
+      _loading = false;
+    });
   }
 
   List<FsEntry> get _filtered {
@@ -89,16 +93,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
           return b.lastModified.compareTo(a.lastModified);
         case 'size':
           return b.length.compareTo(a.length);
-        case 'type':
-          return fileExt(a.name).compareTo(fileExt(b.name));
         case 'name':
         default:
           return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       }
-    });
-    list.sort((a, b) {
-      if (a.isDir == b.isDir) return 0;
-      return a.isDir ? -1 : 1;
     });
     return list;
   }
@@ -108,18 +106,13 @@ class _BrowserScreenState extends State<BrowserScreen> {
       _toggleSelect(e.uri);
       return;
     }
-    if (e.isDir) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) =>
-              BrowserScreen(folderUri: e.uri, folderName: e.name),
-        ),
-      ).then((_) => _reload());
+    final ext = fileExt(e.name);
+    if (isOfficeExt(ext)) {
+      _openWith(e.uri);
       return;
     }
-    final imageUris = _filtered
-        .where((x) => !x.isDir && isImageName(x.name))
+    final imageUris = _entries
+        .where((x) => fileKind(x.name) == FileKind.image)
         .map((x) => x.uri)
         .toList();
     final idx = imageUris.indexOf(e.uri);
@@ -133,10 +126,12 @@ class _BrowserScreenState extends State<BrowserScreen> {
           lastModified: e.lastModified,
           imageUris: imageUris,
           imageIndex: idx < 0 ? 0 : idx,
-          folderUri: widget.folderUri,
+          folderUri: p.dirname(e.uri),
         ),
       ),
-    ).then((_) => _reload());
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   void _toggleSelect(String uri) {
@@ -223,24 +218,20 @@ class _BrowserScreenState extends State<BrowserScreen> {
                         Clipboard.setData(ClipboardData(text: e.uri));
                         _snack('Path copied');
                       }),
-                      if (!e.isDir)
-                        _sheetAction(ctx, Icons.edit, 'Rename', () {
-                          Navigator.pop(ctx);
-                          _rename(e);
-                        }),
-                      if (!e.isDir)
-                        _sheetAction(
-                            ctx, Icons.delete_outline, 'Delete', () {
-                          Navigator.pop(ctx);
-                          _deleteSingle(e);
-                        }, danger: true),
-                      if (!e.isDir)
-                        _sheetAction(ctx, Icons.star_outline, 'Add to favorites',
-                            () async {
-                          Navigator.pop(ctx);
-                          await FavoritesService.instance.add(e.uri, e.name);
-                          _snack('Added to favorites');
-                        }),
+                      _sheetAction(ctx, Icons.edit, 'Rename', () {
+                        Navigator.pop(ctx);
+                        _rename(e);
+                      }),
+                      _sheetAction(ctx, Icons.delete_outline, 'Delete', () {
+                        Navigator.pop(ctx);
+                        _deleteSingle(e);
+                      }, danger: true),
+                      _sheetAction(ctx, Icons.star_outline, 'Add to favorites',
+                          () async {
+                        Navigator.pop(ctx);
+                        await FavoritesService.instance.add(e.uri, e.name);
+                        _snack('Added to favorites');
+                      }),
                       _sheetAction(ctx, Icons.checklist, 'Select multiple', () {
                         Navigator.pop(ctx);
                         setState(() {
@@ -332,8 +323,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
       return;
     }
     try {
-      await _saf.rename(e.uri, e.isDir, newName.trim());
-      await _reload();
+      final renamed = await _saf.rename(e.uri, false, newName.trim());
+      MediaIndexService.instance.replaceEntry(e.uri, renamed);
+      await _load();
     } catch (err) {
       _snack('Rename failed');
     }
@@ -360,22 +352,18 @@ class _BrowserScreenState extends State<BrowserScreen> {
   }
 
   Future<void> _moveOne(FsEntry e) async {
-    if (e.isDir) {
-      await _saf.delete(e.uri, true);
-    } else {
-      await RecycleBinService.instance
-          .moveToBin(uri: e.uri, name: e.name, size: e.length);
-      await _saf.delete(e.uri, false);
-    }
+    await RecycleBinService.instance
+        .moveToBin(uri: e.uri, name: e.name, size: e.length);
+    await _saf.delete(e.uri, false);
+    MediaIndexService.instance.removeEntry(e.uri);
   }
 
   Future<void> _deleteSingle(FsEntry e) async {
-    final ok = await _confirm(
-        'Delete?', 'Move "${e.name}" to the recycle bin?');
+    final ok = await _confirm('Delete?', 'Move "${e.name}" to the recycle bin?');
     if (!ok) return;
     try {
       await _moveOne(e);
-      await _reload();
+      await _load();
     } catch (err) {
       _snack('Delete failed');
     }
@@ -405,13 +393,13 @@ class _BrowserScreenState extends State<BrowserScreen> {
     }
     _selected.clear();
     _selectionMode = false;
-    await _reload();
+    await _load();
   }
 
   Future<void> _favoriteSelected() async {
     for (final uri in _selected) {
       final e = _byUri(uri);
-      if (e != null && !e.isDir) {
+      if (e != null) {
         await FavoritesService.instance.add(uri, e.name);
       }
     }
@@ -437,7 +425,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
   Widget build(BuildContext context) {
     final items = _filtered;
     return Scaffold(
-      appBar: _selectionMode ? _selectionAppBar(context) : _normalAppBar(context, items),
+      appBar: _selectionMode
+          ? _selectionAppBar(context)
+          : _normalAppBar(context),
       body: Column(
         children: [
           if (_showSearch && !_selectionMode) _searchBar(context),
@@ -449,13 +439,13 @@ class _BrowserScreenState extends State<BrowserScreen> {
     );
   }
 
-  PreferredSizeWidget _normalAppBar(BuildContext context, List<FsEntry> items) {
+  PreferredSizeWidget _normalAppBar(BuildContext context) {
     return AppBar(
       titleSpacing: 0,
       title: Row(
         children: [
           Flexible(
-            child: Text(widget.folderName,
+            child: Text(widget.spec.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppText.title.copyWith(color: context.onSurfaceColor)),
@@ -468,7 +458,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: context.outlineColor),
             ),
-            child: Text('${items.length}',
+            child: Text('${widget.spec.extLabel} · ${_entries.length}',
                 style: AppText.mono.copyWith(color: context.subtextColor)),
           ),
         ],
@@ -476,10 +466,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
       shape: Border(bottom: BorderSide(color: context.outlineColor)),
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: 'Rescan device',
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           icon: Icon(Icons.refresh, size: 22, color: context.onSurfaceColor),
-          onPressed: _reload,
+          onPressed: _refresh,
         ),
         IconButton(
           tooltip: 'Search',
@@ -487,7 +477,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
           icon: Icon(
             _showSearch ? Icons.search_off : Icons.search,
             size: 22,
-            color: _showSearch ? context.accentTextColor : context.onSurfaceColor,
+            color:
+                _showSearch ? context.accentTextColor : context.onSurfaceColor,
           ),
           onPressed: () => setState(() {
             _showSearch = !_showSearch;
@@ -502,11 +493,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
             size: 22,
             color: context.onSurfaceColor,
           ),
-          onPressed: () async {
+          onPressed: () => setState(() {
             _viewMode = _viewMode == 'grid' ? 'list' : 'grid';
-            await _storage.saveViewMode(_viewMode);
-            setState(() {});
-          },
+          }),
         ),
       ],
     );
@@ -530,12 +519,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
           padding: const EdgeInsets.only(right: 12),
           child: Center(
             child: Text('Tap to toggle',
-                style:
-                    AppText.details.copyWith(color: context.subtextColor)),
+                style: AppText.details.copyWith(color: context.subtextColor)),
           ),
         ),
       ],
-      shape: Border(bottom: BorderSide(color: kGold)),
+      shape: const Border(bottom: BorderSide(color: kGold)),
     );
   }
 
@@ -554,7 +542,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
           filled: true,
           fillColor: context.bgColor,
           prefixIcon: Icon(Icons.search, size: 20, color: context.subtextColor),
-          hintText: 'Search in folder',
+          hintText: 'Search ${widget.spec.name} files',
           hintStyle: AppText.fileName.copyWith(color: context.subtextColor),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -577,7 +565,6 @@ class _BrowserScreenState extends State<BrowserScreen> {
       'name': 'Name (A-Z)',
       'date': 'Date',
       'size': 'Size',
-      'type': 'Type',
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -586,7 +573,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
           Expanded(
             child: Text(
               _query.isEmpty
-                  ? '${items.length} ITEM${items.length == 1 ? '' : 'S'}'
+                  ? '${items.length} FILE${items.length == 1 ? '' : 'S'}'
                   : '${items.length} RESULT${items.length == 1 ? '' : 'S'}',
               style: AppText.detailsMedium.copyWith(
                 color: context.subtextColor,
@@ -605,7 +592,6 @@ class _BrowserScreenState extends State<BrowserScreen> {
               PopupMenuItem(value: 'name', child: Text('Name')),
               PopupMenuItem(value: 'date', child: Text('Date')),
               PopupMenuItem(value: 'size', child: Text('Size')),
-              PopupMenuItem(value: 'type', child: Text('Type')),
             ],
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -635,12 +621,6 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   Widget _content(BuildContext context, List<FsEntry> items) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Text(_error!,
-            style: AppText.fileName.copyWith(color: context.subtextColor)),
-      );
-    }
     if (items.isEmpty) {
       return Center(
         child: Column(
@@ -648,9 +628,14 @@ class _BrowserScreenState extends State<BrowserScreen> {
           children: [
             Icon(Icons.folder_off, size: 36, color: context.accentTextColor),
             const SizedBox(height: 8),
-            Text(_query.isEmpty ? 'This folder is empty' : 'No matching files',
-                style: AppText.fileNameMedium
-                    .copyWith(color: context.onSurfaceColor)),
+            Text(
+              _query.isEmpty
+                  ? 'No ${widget.spec.name} files on this device'
+                  : 'No matching files',
+              textAlign: TextAlign.center,
+              style: AppText.fileNameMedium
+                  .copyWith(color: context.onSurfaceColor),
+            ),
           ],
         ),
       );
@@ -699,10 +684,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
                     child: Container(
                       color: context.bgColor,
                       alignment: Alignment.center,
-                      child: e.isDir
-                          ? Icon(Icons.folder,
-                              size: 40, color: context.accentTextColor)
-                          : _thumb(e),
+                      child: _thumb(e),
                     ),
                   ),
                   if (_selectionMode)
@@ -730,9 +712,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
             Text(e.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.details
-                    .copyWith(color: context.onSurfaceColor)),
-            Text(e.isDir ? 'Folder' : formatBytes(e.length),
+                style: AppText.details.copyWith(color: context.onSurfaceColor)),
+            Text(formatBytes(e.length),
                 style: AppText.details.copyWith(color: context.subtextColor)),
           ],
         ),
@@ -742,7 +723,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   Widget _thumb(FsEntry e) {
     final kind = fileKind(e.name);
-    if (kind == FileKind.image) {
+    if (kind == FileKind.image || kind == FileKind.video) {
       return FutureBuilder<String?>(
         future: ThumbnailCache.instance.get(e.uri),
         builder: (ctx, snap) {
@@ -750,20 +731,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
             return Image.file(File(snap.data!),
                 fit: BoxFit.cover, width: double.infinity);
           }
-          return Icon(Icons.image, size: 32, color: ctx.subtextColor);
-        },
-      );
-    }
-    if (kind == FileKind.video) {
-      return FutureBuilder<String?>(
-        future: ThumbnailCache.instance.get(e.uri),
-        builder: (ctx, snap) {
-          if (snap.data != null) {
-            return Image.file(File(snap.data!),
-                fit: BoxFit.cover, width: double.infinity);
-          }
-          return Icon(Icons.smart_display,
-              size: 32, color: context.accentTextColor);
+          return Icon(
+            kind == FileKind.image ? Icons.image : Icons.smart_display,
+            size: 32,
+            color: context.accentTextColor,
+          );
         },
       );
     }
@@ -794,13 +766,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
             ),
             child: Row(
               children: [
-                Icon(
-                  e.isDir ? Icons.folder : _iconFor(fileKind(e.name)),
-                  size: 22,
-                  color: e.isDir
-                      ? context.accentTextColor
-                      : context.subtextColor,
-                ),
+                Icon(_iconFor(fileKind(e.name)),
+                    size: 22, color: context.subtextColor),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -811,7 +778,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: AppText.fileName
                               .copyWith(color: context.onSurfaceColor)),
-                      Text(e.isDir ? 'Folder' : formatBytes(e.length),
+                      Text('${formatBytes(e.length)} · ${p.basename(p.dirname(e.uri))}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: AppText.details
                               .copyWith(color: context.subtextColor)),
                     ],
@@ -845,9 +814,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
           height: 64,
           child: Row(
             children: [
-              _selAction(context, Icons.share, 'Share', _selected.isEmpty
-                  ? null
-                  : _shareSelected),
+              _selAction(context, Icons.share, 'Share',
+                  _selected.isEmpty ? null : _shareSelected),
               _selAction(context, Icons.delete_outline, 'Delete',
                   _selected.isEmpty ? null : _deleteSelected,
                   danger: true),
@@ -889,13 +857,15 @@ class _BrowserScreenState extends State<BrowserScreen> {
     switch (k) {
       case FileKind.pdf:
         return Icons.picture_as_pdf;
+      case FileKind.image:
+        return Icons.image;
+      case FileKind.video:
+        return Icons.smart_display;
       case FileKind.audio:
         return Icons.audiotrack;
       case FileKind.text:
       case FileKind.csv:
         return Icons.description;
-      case FileKind.archive:
-        return Icons.insert_drive_file;
       default:
         return Icons.insert_drive_file;
     }

@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/models/folder_entry.dart';
-import '../core/services/folder_service.dart';
 import '../core/services/saf_service.dart';
 import '../core/theme.dart';
 
@@ -38,12 +36,6 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen>
 
   Future<void> _finishIfGranted() async {
     if (!await SafService.instance.hasStoragePermission()) return;
-    final root = await SafService.instance.storageRoot();
-    await FolderService.instance.add(FolderEntry(
-      uri: root,
-      name: 'Internal storage',
-      addedAt: DateTime.now(),
-    ));
     widget.onDone();
   }
 
