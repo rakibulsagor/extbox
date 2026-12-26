@@ -1,0 +1,17 @@
+target/
+app/src/main/jniLibs/
+app/src/main/java/uniffi/
+.gradle/
+build/
+app/build/
+local.properties
+keystore.properties
+extbox.jks
+*.jks
+*.keystore
+key.properties
+.env
+.idea/
+*.iml
+.freebuff/
+.dart_tool/

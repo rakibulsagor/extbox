@@ -1,0 +1,220 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExtBox — Recycle Bin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#E8C468',
+        'on-accent': '#121212',
+        'light-background': '#FAFAFA',
+        'light-on-background': '#1A1A1A',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1A1A1A',
+        'light-surface-elevated': '#F2F2F2',
+        'light-on-surface-elevated': '#1A1A1A',
+        'light-subtext': '#616161',
+        'light-outline': '#E0E0E0',
+        'light-accent-text': '#7A5C00',
+        'light-accent-container': '#FFEFD0',
+        'light-on-accent-container': '#3E2E00',
+        'light-danger': '#C62828',
+        'light-on-danger': '#FFFFFF',
+        'dark-background': '#121212',
+        'dark-on-background': '#EDEDED',
+        'dark-surface': '#1E1E1E',
+        'dark-on-surface': '#EDEDED',
+        'dark-surface-elevated': '#262626',
+        'dark-on-surface-elevated': '#EDEDED',
+        'dark-subtext': '#9E9E9E',
+        'dark-outline': '#2C2C2C',
+        'dark-accent-text': '#E8C468',
+        'dark-accent-container': '#3E2E00',
+        'dark-on-accent-container': '#FFDF93',
+        'dark-danger': '#EF5350',
+        'dark-on-danger': '#121212',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'sheet': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'grid-xs': '4px',
+        'grid-sm': '8px',
+        'grid-md': '16px',
+        'grid-lg': '24px',
+        'grid-xl': '32px',
+        'touch-min': '48px',
+        'topbar': '56px',
+      },
+      fontFamily: {
+        'title': ['"Roboto"', 'sans-serif'],
+        'file': ['"Roboto"', 'sans-serif'],
+        'details': ['"Roboto"', 'sans-serif'],
+        'code': ['"Roboto Mono"', 'monospace'],
+      },
+      fontSize: {
+        'title': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'file-name': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'file-name-medium': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'details': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'details-medium': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'fade-slide': '200ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'fade-slide': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'fade-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-20 h-topbar px-grid-sm bg-light-background dark:bg-dark-background border-b border-light-outline dark:border-dark-outline flex items-center justify-between gap-grid-xs">
+      <div class="flex items-center gap-grid-xs min-w-0">
+        <button type="button" aria-label="Back to Home" class="inline-flex items-center justify-center w-touch-min h-touch-min rounded-full text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+          <span class="material-symbols-rounded text-[22px]" aria-hidden="true">arrow_back</span>
+        </button>
+        <h1 data-design-text-token="title" class="font-title text-title text-light-on-background dark:text-dark-on-background">Recycle Bin</h1>
+      </div>
+
+      <button id="empty-bin-btn" type="button" class="min-h-touch-min px-grid-md rounded-md text-light-danger dark:text-dark-danger font-details text-details-medium hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+        <span data-design-text-token="details-medium">Empty bin</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-grid-md py-grid-md flex flex-col gap-grid-md">
+      <!-- 30-day auto-delete notice -->
+      <div class="p-grid-md rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline flex items-center gap-grid-sm">
+        <span class="material-symbols-rounded text-[20px] text-light-subtext dark:text-dark-subtext shrink-0" aria-hidden="true">schedule</span>
+        <p data-design-text-token="details" class="font-details text-details text-light-subtext dark:text-dark-subtext">
+          Items are automatically deleted after 30 days.
+        </p>
+      </div>
+
+      <ul id="bin-list" class="flex flex-col gap-grid-sm">
+        <li class="min-h-touch-min pl-grid-md pr-grid-xs py-grid-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline flex items-center justify-between gap-grid-sm">
+          <div class="flex items-center gap-grid-md min-w-0">
+            <span class="material-symbols-rounded text-[24px] text-light-subtext dark:text-dark-subtext shrink-0" aria-hidden="true">description</span>
+            <div class="min-w-0 flex flex-col">
+              <span data-design-text-token="file-name" class="font-file text-file-name text-light-on-surface dark:text-dark-on-surface truncate">old_draft_notes.txt</span>
+              <span data-design-text-token="details" class="font-details text-details text-light-subtext dark:text-dark-subtext tabular-nums">42 KB · 28 days left</span>
+            </div>
+          </div>
+          <div class="flex items-center shrink-0">
+            <button type="button" aria-label="Restore old_draft_notes.txt" class="w-touch-min h-touch-min rounded-full flex items-center justify-center text-light-accent-text dark:text-dark-accent-text hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restore_from_trash</span>
+            </button>
+            <button type="button" aria-label="Delete old_draft_notes.txt permanently" class="delete-item-btn w-touch-min h-touch-min rounded-full flex items-center justify-center text-light-danger dark:text-dark-danger hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">delete_forever</span>
+            </button>
+          </div>
+        </li>
+
+        <li class="min-h-touch-min pl-grid-md pr-grid-xs py-grid-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline flex items-center justify-between gap-grid-sm">
+          <div class="flex items-center gap-grid-md min-w-0">
+            <span class="material-symbols-rounded text-[24px] text-light-subtext dark:text-dark-subtext shrink-0" aria-hidden="true">image</span>
+            <div class="min-w-0 flex flex-col">
+              <span data-design-text-token="file-name" class="font-file text-file-name text-light-on-surface dark:text-dark-on-surface truncate">screenshot_temp_04.png</span>
+              <span data-design-text-token="details" class="font-details text-details text-light-subtext dark:text-dark-subtext tabular-nums">890 KB · 14 days left</span>
+            </div>
+          </div>
+          <div class="flex items-center shrink-0">
+            <button type="button" aria-label="Restore screenshot_temp_04.png" class="w-touch-min h-touch-min rounded-full flex items-center justify-center text-light-accent-text dark:text-dark-accent-text hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restore_from_trash</span>
+            </button>
+            <button type="button" aria-label="Delete screenshot_temp_04.png permanently" class="delete-item-btn w-touch-min h-touch-min rounded-full flex items-center justify-center text-light-danger dark:text-dark-danger hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">delete_forever</span>
+            </button>
+          </div>
+        </li>
+
+        <li class="min-h-touch-min pl-grid-md pr-grid-xs py-grid-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline flex items-center justify-between gap-grid-sm">
+          <div class="flex items-center gap-grid-md min-w-0">
+            <span class="material-symbols-rounded text-[24px] text-light-subtext dark:text-dark-subtext shrink-0" aria-hidden="true">picture_as_pdf</span>
+            <div class="min-w-0 flex flex-col">
+              <span data-design-text-token="file-name" class="font-file text-file-name text-light-on-surface dark:text-dark-on-surface truncate">boarding_pass_nov.pdf</span>
+              <span data-design-text-token="details" class="font-details text-details text-light-danger dark:text-dark-danger tabular-nums">610 KB · 2 days left</span>
+            </div>
+          </div>
+          <div class="flex items-center shrink-0">
+            <button type="button" aria-label="Restore boarding_pass_nov.pdf" class="w-touch-min h-touch-min rounded-full flex items-center justify-center text-light-accent-text dark:text-dark-accent-text hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">restore_from_trash</span>
+            </button>
+            <button type="button" aria-label="Delete boarding_pass_nov.pdf permanently" class="delete-item-btn w-touch-min h-touch-min rounded-full flex items-center justify-center text-light-danger dark:text-dark-danger hover:bg-light-surface-elevated dark:hover:bg-dark-surface-elevated">
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">delete_forever</span>
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <section id="bin-empty" hidden class="py-grid-xl flex flex-col items-center text-center gap-grid-sm">
+        <span class="material-symbols-rounded text-[36px] text-light-subtext dark:text-dark-subtext" aria-hidden="true">delete_outline</span>
+        <p data-design-text-token="file-name-medium" class="font-file text-file-name-medium text-light-on-surface dark:text-dark-on-surface">Recycle Bin is empty</p>
+        <p data-design-text-token="details" class="font-details text-details text-light-subtext dark:text-dark-subtext">Deleted files appear here for 30 days.</p>
+      </section>
+    </main>
+
+    <!-- Delete Confirm Alert Dialog -->
+    <dialog id="delete-confirm-dialog" role="alertdialog" data-component-id="modal-alert" data-component-type="modal" data-component-variant="alert" aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-body" class="p-grid-lg rounded-lg bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline max-w-sm w-full backdrop:bg-dark-background/70">
+      <header class="mb-grid-sm">
+        <h2 id="delete-confirm-title" data-design-text-token="title" class="font-title text-title">Delete permanently?</h2>
+      </header>
+      <div id="delete-confirm-body" class="mb-grid-lg">
+        <p data-design-text-token="file-name" class="font-file text-file-name text-light-subtext dark:text-dark-subtext">
+          This cannot be undone. Files will be removed from your device.
+        </p>
+      </div>
+      <footer class="flex items-center justify-end gap-grid-sm">
+        <button id="cancel-delete-btn" type="button" class="min-h-touch-min px-grid-md rounded-md text-light-on-surface dark:text-dark-on-surface font-file text-file-name-medium">
+          <span data-design-text-token="file-name-medium">Cancel</span>
+        </button>
+        <button id="confirm-delete-btn" type="button" class="min-h-touch-min px-grid-md rounded-md bg-light-danger dark:bg-dark-danger text-light-on-danger dark:text-dark-on-danger font-file text-file-name-medium">
+          <span data-design-text-token="file-name-medium">Delete</span>
+        </button>
+      </footer>
+    </dialog>
+  </div>
+
+  <script>
+    const dialog = document.getElementById('delete-confirm-dialog');
+    const binList = document.getElementById('bin-list');
+    const binEmpty = document.getElementById('bin-empty');
+    document.getElementById('empty-bin-btn')?.addEventListener('click', () => dialog?.showModal());
+    document.querySelectorAll('.delete-item-btn').forEach((btn) => {
+      btn.addEventListener('click', () => dialog?.showModal());
+    });
+    document.getElementById('cancel-delete-btn')?.addEventListener('click', () => dialog?.close());
+    document.getElementById('confirm-delete-btn')?.addEventListener('click', () => {
+      dialog?.close();
+      if (binList) binList.hidden = true;
+      if (binEmpty) binEmpty.hidden = false;
+    });
+  </script>
+
+
+</body></html>
