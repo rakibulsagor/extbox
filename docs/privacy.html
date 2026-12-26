@@ -4,26 +4,59 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ExtBox - Privacy</title>
-  <style>
-    body { font-family: Roboto, Arial, sans-serif; background: #121212; color: #EDEDED; margin: 0; }
-    .container { max-width: 720px; margin: 0 auto; padding: 24px; }
-    a { color: #E8C468; }
-    h1 { font-size: 24px; }
-    h2 { font-size: 18px; margin-top: 24px; }
-  </style>
+  <meta name="description" content="ExtBox privacy policy. Offline, no data collection.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="container">
-    <p><a href="index.html">Back to ExtBox</a></p>
-    <h1>Privacy Policy</h1>
-    <p>ExtBox runs fully offline. It does not connect to the internet, collect analytics, or require an account.</p>
-    <h2>Data storage</h2>
-    <p>Folders you choose, recent files, favorites and recycle bin entries are stored locally on your device using shared preferences and app storage.</p>
-    <h2>Permissions</h2>
-    <p>ExtBox uses Storage Access Framework. You choose which folders the app can read. No all-files permission is requested.</p>
-    <h2>Third parties</h2>
-    <p>ExtBox does not share data with third parties.</p>
-    <p style="color:#9E9E9E;font-size:12px;">Last updated: placeholder date.</p>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="logo" href="index.html">ExtBox</a>
+      <ul class="nav-links">
+        <li><a href="index.html" data-en="Home" data-bn="হোম">Home</a></li>
+        <li><a href="terms.html" data-en="Terms" data-bn="শর্তাবলী">Terms</a></li>
+      </ul>
+      <div class="nav-right">
+        <button class="lang-toggle" id="langToggle">BN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="legal-page">
+    <a class="back-link" href="index.html" data-en="Back to ExtBox" data-bn="ExtBox এ ফিরুন">Back to ExtBox</a>
+    <h1 data-en="Privacy Policy" data-bn="গোপনীয়তা নীতি">Privacy Policy</h1>
+    <p data-en="ExtBox runs fully offline. It does not connect to the internet, collect analytics, or require an account." data-bn="ExtBox সম্পূর্ণ অফলাইনে চলে। এটি ইন্টারনেটে সংযুক্ত হয় না, অ্যানালিটিক্স সংগ্রহ করে না এবং অ্যাকাউন্ট প্রয়োজন হয় না।">ExtBox runs fully offline. It does not connect to the internet, collect analytics, or require an account.</p>
+    <h2 data-en="Data storage" data-bn="ডেটা সংরক্ষণ">Data storage</h2>
+    <p data-en="Folders you choose, recent files, favorites and recycle bin entries are stored locally on your device using shared preferences and app storage." data-bn="আপনি যে ফোল্ডার বেছে নেন, সাম্প্রতিক ফাইল, প্রিয় এবং রিসাইকেল বিন এন্ট্রি আপনার ডিভাইসে স্থানীয়ভাবে সংরক্ষিত হয়।">Folders you choose, recent files, favorites and recycle bin entries are stored locally on your device using shared preferences and app storage.</p>
+    <h2 data-en="Permissions" data-bn="অনুমতি">Permissions</h2>
+    <p data-en="ExtBox uses Storage Access Framework. You choose which folders the app can read. No all-files permission is requested." data-bn="ExtBox স্টোরেজ অ্যাক্সেস ফ্রেমওয়ার্ক ব্যবহার করে। আপনি বেছে নেন কোন ফোল্ডার অ্যাপ পড়তে পারবে। সব ফাইলের অনুমতি চাওয়া হয় না।">ExtBox uses Storage Access Framework. You choose which folders the app can read. No all-files permission is requested.</p>
+    <h2 data-en="Third parties" data-bn="তৃতীয় পক্ষ">Third parties</h2>
+    <p data-en="ExtBox does not share data with third parties." data-bn="ExtBox তৃতীয় পক্ষের সাথে ডেটা শেয়ার করে না।">ExtBox does not share data with third parties.</p>
+    <p class="meta" data-en="Last updated: placeholder date." data-bn="সর্বশেষ আপডেট: প্লেসহোল্ডার তারিখ।">Last updated: placeholder date.</p>
   </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-legal">
+        <span>ExtBox - Offline file previewer</span>
+        <a href="index.html" data-en="Home" data-bn="হোম">Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const langBtn = document.getElementById('langToggle');
+    let lang = 'en';
+    function applyLang() {
+      document.querySelectorAll('[data-en]').forEach(el => {
+        el.textContent = lang === 'en' ? el.dataset.en : el.dataset.bn;
+      });
+      langBtn.textContent = lang === 'en' ? 'BN' : 'EN';
+    }
+    langBtn.addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; applyLang(); });
+    applyLang();
+  </script>
 </body>
 </html>

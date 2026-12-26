@@ -5,134 +5,124 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ExtBox - Offline file previewer for Android</title>
   <meta name="description" content="ExtBox is an offline Android file previewer. Open images, PDFs, videos, audio, text and CSV files without internet.">
-  <style>
-    :root {
-      --bg: #121212;
-      --surface: #1E1E1E;
-      --surface-elevated: #262626;
-      --on-bg: #EDEDED;
-      --subtext: #9E9E9E;
-      --outline: #2C2C2C;
-      --accent: #E8C468;
-      --on-accent: #121212;
-      --danger: #EF5350;
-    }
-    body.light {
-      --bg: #FAFAFA;
-      --surface: #FFFFFF;
-      --surface-elevated: #F2F2F2;
-      --on-bg: #1A1A1A;
-      --subtext: #616161;
-      --outline: #E0E0E0;
-      --accent: #E8C468;
-      --on-accent: #121212;
-      --danger: #C62828;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--on-bg);
-      line-height: 1.5;
-    }
-    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
-    .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 500; }
-    .logo span.icon { color: var(--accent); font-size: 28px; }
-    nav a { color: var(--on-bg); text-decoration: none; margin-left: 16px; font-size: 14px; }
-    .toggle { background: var(--surface); border: 1px solid var(--outline); color: var(--on-bg); padding: 6px 12px; border-radius: 9999px; cursor: pointer; font-size: 12px; }
-    .hero { text-align: center; padding: 48px 0; }
-    .hero h1 { font-size: 32px; margin: 0 0 12px; }
-    .hero p { color: var(--subtext); max-width: 600px; margin: 0 auto 24px; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--on-accent); padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: 500; min-height: 48px; }
-    .btn.secondary { background: var(--surface); color: var(--on-bg); border: 1px solid var(--outline); }
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 32px 0; }
-    .card { background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 16px; }
-    .card h3 { margin: 0 0 8px; font-size: 16px; }
-    .card p { color: var(--subtext); font-size: 14px; margin: 0; }
-    .formats { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-    .chip { background: var(--surface-elevated); border: 1px solid var(--outline); padding: 6px 12px; border-radius: 9999px; font-size: 12px; font-family: "Roboto Mono", monospace; }
-    .steps { counter-reset: step; }
-    .step { display: flex; gap: 12px; margin: 12px 0; }
-    .step .num { background: var(--accent); color: var(--on-accent); width: 28px; height: 28px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-weight: 500; flex-shrink: 0; }
-    .screenshots { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 24px 0; }
-    .shot { background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; aspect-ratio: 9/16; display: flex; align-items: center; justify-content: center; color: var(--subtext); font-size: 12px; }
-    footer { border-top: 1px solid var(--outline); padding: 24px 0; color: var(--subtext); font-size: 12px; text-align: center; }
-    footer a { color: var(--subtext); margin: 0 8px; }
-    .placeholder { outline: 2px dashed var(--accent); }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo"><span class="icon">&#128230;</span> ExtBox</div>
-      <nav>
-        <a href="privacy.html" data-en="Privacy" data-bn="গোপনীয়তা">Privacy</a>
-        <a href="terms.html" data-en="Terms" data-bn="শর্তাবলী">Terms</a>
-        <button class="toggle" id="langToggle">BN</button>
-        <button class="toggle" id="themeToggle">Light</button>
-      </nav>
-    </header>
-
-    <section class="hero">
-      <h1 data-en="A box that opens any file." data-bn="একটি বাক্স যা যেকোনো ফাইল খোলে।">A box that opens any file.</h1>
-      <p data-en="ExtBox is an offline Android file previewer. Browse folders you choose, preview images, PDFs, videos, audio, text and CSV files. No internet, no account." data-bn="ExtBox একটি অফলাইন অ্যান্ড্রয়েড ফাইল প্রিভিউয়ার। আপনার বেছে নেওয়া ফোল্ডার ব্রাউজ করুন, ছবি, PDF, ভিডিও, অডিও, টেক্সট ও CSV প্রিভিউ করুন। কোনো ইন্টারনেট নেই, কোনো অ্যাকাউন্ট নেই।">ExtBox is an offline Android file previewer. Browse folders you choose, preview images, PDFs, videos, audio, text and CSV files. No internet, no account.</p>
-      <a class="btn placeholder" href="#" data-en="Download APK (placeholder)" data-bn="APK ডাউনলোড (placeholder)">Download APK (placeholder)</a>
-    </section>
-
-    <section>
-      <h2 data-en="Features" data-bn="বৈশিষ্ট্য">Features</h2>
-      <div class="features">
-        <div class="card"><h3 data-en="Offline" data-bn="অফলাইন">Offline</h3><p data-en="No internet permission. Your files stay on your device." data-bn="কোনো ইন্টারনেট অনুমতি নেই। ফাইল আপনার ডিভাইসেই থাকে।">No internet permission. Your files stay on your device.</p></div>
-        <div class="card"><h3 data-en="Storage Access Framework" data-bn="স্টোরেজ অ্যাক্সেস">Storage Access Framework</h3><p data-en="Choose folders you want. No all-files permission." data-bn="আপনি যে ফোল্ডার চান তা বেছে নিন। সব ফাইলের অনুমতি নেই।">Choose folders you want. No all-files permission.</p></div>
-        <div class="card"><h3 data-en="Read-only preview" data-bn="শুধু প্রিভিউ">Read-only preview</h3><p data-en="Files are never modified or imported." data-bn="ফাইল কখনো পরিবর্তন বা ইম্পোর্ট করা হয় না।">Files are never modified or imported.</p></div>
-        <div class="card"><h3 data-en="Recycle bin" data-bn="রিসাইকেল বিন">Recycle bin</h3><p data-en="Deleted files stay 30 days then auto-purge." data-bn="মুছে ফেলা ফাইল ৩০ দিন থাকে, তারপর স্বয়ংক্রিয়ভাবে মুছে যায়।">Deleted files stay 30 days then auto-purge.</p></div>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="logo" href="index.html">ExtBox</a>
+      <ul class="nav-links">
+        <li><a href="#features" data-en="Features" data-bn="বৈশিষ্ট্য">Features</a></li>
+        <li><a href="#formats" data-en="Formats" data-bn="ফরম্যাট">Formats</a></li>
+        <li><a href="privacy.html" data-en="Privacy" data-bn="গোপনীয়তা">Privacy</a></li>
+        <li><a href="terms.html" data-en="Terms" data-bn="শর্তাবলী">Terms</a></li>
+      </ul>
+      <div class="nav-right">
+        <button class="lang-toggle" id="langToggle">BN</button>
       </div>
-    </section>
+    </div>
+  </nav>
 
-    <section>
-      <h2 data-en="Supported formats" data-bn="সমর্থিত ফরম্যাট">Supported formats</h2>
-      <div class="formats">
-        <span class="chip">jpg</span><span class="chip">png</span><span class="chip">webp</span><span class="chip">gif</span>
-        <span class="chip">pdf</span><span class="chip">mp4</span><span class="chip">mkv</span><span class="chip">webm</span>
-        <span class="chip">mp3</span><span class="chip">wav</span><span class="chip">m4a</span><span class="chip">txt</span>
-        <span class="chip">md</span><span class="chip">json</span><span class="chip">csv</span><span class="chip">code</span>
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <h1 class="hero-display" data-en="A box that opens any file." data-bn="একটি বাক্স যা যেকোনো ফাইল খোলে।">A box that opens any file.</h1>
+      <p class="lead" data-en="ExtBox is an offline Android file previewer. Browse folders you choose, preview images, PDFs, videos, audio, text and CSV files. No internet, no account." data-bn="ExtBox একটি অফলাইন অ্যান্ড্রয়েড ফাইল প্রিভিউয়ার। আপনার বেছে নেওয়া ফোল্ডার ব্রাউজ করুন, ছবি, PDF, ভিডিও, অডিও, টেক্সট ও CSV প্রিভিউ করুন। কোনো ইন্টারনেট নেই, কোনো অ্যাকাউন্ট নেই।">ExtBox is an offline Android file previewer. Browse folders you choose, preview images, PDFs, videos, audio, text and CSV files. No internet, no account.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/rakibulsagor/extbox/releases/download/v1.0.0/app-release.apk" data-en="Download APK" data-bn="APK ডাউনলোড">Download APK</a>
+        <a class="btn btn-secondary-pill" href="#features" data-en="Learn more" data-bn="আরও জানুন">Learn more</a>
       </div>
-      <p style="color:var(--subtext);font-size:12px;" data-en="docx, xlsx and pptx show a 'Can't preview' screen with an 'Open with' action." data-bn="docx, xlsx ও pptx এর জন্য 'Can't preview' স্ক্রিন ও 'Open with' অ্যাকশন দেখানো হয়।">docx, xlsx and pptx show a 'Can't preview' screen with an 'Open with' action.</p>
-    </section>
+    </div>
+  </section>
 
-    <section>
-      <h2 data-en="Screenshots" data-bn="স্ক্রিনশট">Screenshots</h2>
-      <div class="screenshots">
+  <section id="features" class="tile tile-parchment">
+    <div class="tile-inner">
+      <h2 class="display-lg" data-en="Features" data-bn="বৈশিষ্ট্য">Features</h2>
+      <div class="grid-features">
+        <div class="store-card">
+          <div class="card-img" data-en="Icon" data-bn="আইকন">Icon</div>
+          <div class="card-name" data-en="Offline" data-bn="অফলাইন">Offline</div>
+          <div class="card-price" data-en="No internet permission. Your files stay on your device." data-bn="কোনো ইন্টারনেট অনুমতি নেই। ফাইল আপনার ডিভাইসেই থাকে।">No internet permission. Your files stay on your device.</div>
+        </div>
+        <div class="store-card">
+          <div class="card-img" data-en="Icon" data-bn="আইকন">Icon</div>
+          <div class="card-name" data-en="Storage Access Framework" data-bn="স্টোরেজ অ্যাক্সেস">Storage Access Framework</div>
+          <div class="card-price" data-en="Choose folders you want. No all-files permission." data-bn="আপনি যে ফোল্ডার চান তা বেছে নিন। সব ফাইলের অনুমতি নেই।">Choose folders you want. No all-files permission.</div>
+        </div>
+        <div class="store-card">
+          <div class="card-img" data-en="Icon" data-bn="আইকন">Icon</div>
+          <div class="card-name" data-en="Read-only preview" data-bn="শুধু প্রিভিউ">Read-only preview</div>
+          <div class="card-price" data-en="Files are never modified or imported." data-bn="ফাইল কখনো পরিবর্তন বা ইম্পোর্ট করা হয় না।">Files are never modified or imported.</div>
+        </div>
+        <div class="store-card">
+          <div class="card-img" data-en="Icon" data-bn="আইকন">Icon</div>
+          <div class="card-name" data-en="Recycle bin" data-bn="রিসাইকেল বিন">Recycle bin</div>
+          <div class="card-price" data-en="Deleted files stay 30 days then auto-purge." data-bn="মুছে ফেলা ফাইল ৩০ দিন থাকে, তারপর স্বয়ংক্রিয়ভাবে মুছে যায়।">Deleted files stay 30 days then auto-purge.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="formats" class="tile tile-dark">
+    <div class="tile-inner">
+      <h2 class="display-lg" style="color:#ffffff;" data-en="Supported formats" data-bn="সমর্থিত ফরম্যাট">Supported formats</h2>
+      <p class="body" style="color:#cccccc; max-width:600px; margin:0 auto 24px;" data-en="Preview images, PDFs, videos, audio, text and CSV. docx, xlsx and pptx show a Can't preview screen with an Open with action." data-bn="ছবি, PDF, ভিডিও, অডিও, টেক্সট ও CSV প্রিভিউ করুন। docx, xlsx ও pptx এর জন্য Can't preview স্ক্রিন ও Open with অ্যাকশন দেখানো হয়।">Preview images, PDFs, videos, audio, text and CSV. docx, xlsx and pptx show a Can't preview screen with an Open with action.</p>
+      <div class="grid-formats">
+        <span class="format-chip">jpg</span><span class="format-chip">png</span><span class="format-chip">webp</span><span class="format-chip">gif</span>
+        <span class="format-chip">pdf</span><span class="format-chip">mp4</span><span class="format-chip">mkv</span><span class="format-chip">webm</span>
+        <span class="format-chip">mp3</span><span class="format-chip">wav</span><span class="format-chip">m4a</span><span class="format-chip">txt</span>
+        <span class="format-chip">md</span><span class="format-chip">json</span><span class="format-chip">csv</span><span class="format-chip">code</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tile tile-light">
+    <div class="tile-inner">
+      <h2 class="display-lg" data-en="Screenshots" data-bn="স্ক্রিনশট">Screenshots</h2>
+      <div class="grid-store" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
         <div class="shot placeholder" data-en="Screenshot 1 (placeholder)" data-bn="স্ক্রিনশট ১ (placeholder)">Screenshot 1 (placeholder)</div>
         <div class="shot placeholder" data-en="Screenshot 2 (placeholder)" data-bn="স্ক্রিনশট ২ (placeholder)">Screenshot 2 (placeholder)</div>
         <div class="shot placeholder" data-en="Screenshot 3 (placeholder)" data-bn="স্ক্রিনশট ৩ (placeholder)">Screenshot 3 (placeholder)</div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section>
-      <h2 data-en="Install" data-bn="ইনস্টল">Install</h2>
-      <div class="steps">
-        <div class="step"><div class="num">1</div><div data-en="Download the APK from the link above." data-bn="উপরের লিংক থেকে APK ডাউনলোড করুন।">Download the APK from the link above.</div></div>
-        <div class="step"><div class="num">2</div><div data-en="Allow install from unknown sources if asked." data-bn="চাইলে অজানা উৎস থেকে ইনস্টলের অনুমতি দিন।">Allow install from unknown sources if asked.</div></div>
-        <div class="step"><div class="num">3</div><div data-en="Open ExtBox and choose a folder." data-bn="ExtBox খুলুন এবং একটি ফোল্ডার বেছে নিন।">Open ExtBox and choose a folder.</div></div>
+  <section class="tile tile-parchment">
+    <div class="tile-inner">
+      <h2 class="display-lg" data-en="Install" data-bn="ইনস্টল">Install</h2>
+      <div style="max-width:600px; margin:0 auto; text-align:left;">
+        <p class="dense-link" data-en="1. Download the APK from the link above." data-bn="১. উপরের লিংক থেকে APK ডাউনলোড করুন।">1. Download the APK from the link above.</p>
+        <p class="dense-link" data-en="2. Allow install from unknown sources if asked." data-bn="২. চাইলে অজানা উৎস থেকে ইনস্টলের অনুমতি দিন।">2. Allow install from unknown sources if asked.</p>
+        <p class="dense-link" data-en="3. Open ExtBox and choose a folder." data-bn="৩. ExtBox খুলুন এবং একটি ফোল্ডার বেছে নিন।">3. Open ExtBox and choose a folder.</p>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <footer>
-      <div>ExtBox - Offline file previewer</div>
-      <div style="margin-top:8px;">
-        <a href="privacy.html" data-en="Privacy" data-bn="গোপনীয়তা">Privacy</a>
-        <a href="terms.html" data-en="Terms" data-bn="শর্তাবলী">Terms</a>
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>ExtBox</h4>
+          <a href="index.html" data-en="Home" data-bn="হোম">Home</a>
+          <a href="privacy.html" data-en="Privacy" data-bn="গোপনীয়তা">Privacy</a>
+          <a href="terms.html" data-en="Terms" data-bn="শর্তাবলী">Terms</a>
+        </div>
+        <div class="footer-col">
+          <h4 data-en="Placeholders" data-bn="প্লেসহোল্ডার">Placeholders</h4>
+          <span class="fine-print" data-en="Screenshots are placeholders." data-bn="স্ক্রিনশটগুলো প্লেসহোল্ডার।">Screenshots are placeholders.</span>
+        </div>
       </div>
-      <div style="margin-top:8px;" data-en="Placeholders: download link and screenshots." data-bn="প্লেসহোল্ডার: ডাউনলোড লিংক ও স্ক্রিনশট।">Placeholders: download link and screenshots.</div>
-    </footer>
-  </div>
+      <div class="footer-legal">
+        <span>ExtBox - Offline file previewer</span>
+        <span data-en="Placeholders: screenshots." data-bn="প্লেসহোল্ডার: স্ক্রিনশট।">Placeholders: screenshots.</span>
+      </div>
+    </div>
+  </footer>
 
   <script>
     const langBtn = document.getElementById('langToggle');
-    const themeBtn = document.getElementById('themeToggle');
     let lang = 'en';
     function applyLang() {
       document.querySelectorAll('[data-en]').forEach(el => {
@@ -141,16 +131,7 @@
       langBtn.textContent = lang === 'en' ? 'BN' : 'EN';
     }
     langBtn.addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; applyLang(); });
-    function applyTheme() {
-      const dark = document.body.classList.contains('light') === false;
-      themeBtn.textContent = document.body.classList.contains('light') ? 'Dark' : 'Light';
-    }
-    themeBtn.addEventListener('click', () => {
-      document.body.classList.toggle('light');
-      applyTheme();
-    });
     applyLang();
-    applyTheme();
   </script>
 </body>
 </html>

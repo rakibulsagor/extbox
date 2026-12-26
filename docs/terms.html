@@ -4,24 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ExtBox - Terms</title>
-  <style>
-    body { font-family: Roboto, Arial, sans-serif; background: #121212; color: #EDEDED; margin: 0; }
-    .container { max-width: 720px; margin: 0 auto; padding: 24px; }
-    a { color: #E8C468; }
-    h1 { font-size: 24px; }
-    h2 { font-size: 18px; margin-top: 24px; }
-  </style>
+  <meta name="description" content="ExtBox terms of use.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="container">
-    <p><a href="index.html">Back to ExtBox</a></p>
-    <h1>Terms of Use</h1>
-    <p>ExtBox is provided as-is, without warranty. You are responsible for the files you open and delete.</p>
-    <h2>Use</h2>
-    <p>ExtBox is a read-only previewer. Deleting a file moves it to the in-app recycle bin for 30 days.</p>
-    <h2>Liability</h2>
-    <p>The developers are not liable for data loss. Keep backups of important files.</p>
-    <p style="color:#9E9E9E;font-size:12px;">Last updated: placeholder date.</p>
+  <nav class="global-nav">
+    <div class="nav-inner">
+      <a class="logo" href="index.html">ExtBox</a>
+      <ul class="nav-links">
+        <li><a href="index.html" data-en="Home" data-bn="হোম">Home</a></li>
+        <li><a href="privacy.html" data-en="Privacy" data-bn="গোপনীয়তা">Privacy</a></li>
+      </ul>
+      <div class="nav-right">
+        <button class="lang-toggle" id="langToggle">BN</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="legal-page">
+    <a class="back-link" href="index.html" data-en="Back to ExtBox" data-bn="ExtBox এ ফিরুন">Back to ExtBox</a>
+    <h1 data-en="Terms of Use" data-bn="ব্যবহারের শর্তাবলী">Terms of Use</h1>
+    <p data-en="ExtBox is provided as-is, without warranty. You are responsible for the files you open and delete." data-bn="ExtBox যেমন আছে তেমন প্রদান করা হয়, কোনো ওয়ারেন্টি ছাড়া। আপনি যে ফাইল খোলেন ও মুছেন তার জন্য আপনি দায়ী।">ExtBox is provided as-is, without warranty. You are responsible for the files you open and delete.</p>
+    <h2 data-en="Use" data-bn="ব্যবহার">Use</h2>
+    <p data-en="ExtBox is a read-only previewer. Deleting a file moves it to the in-app recycle bin for 30 days." data-bn="ExtBox একটি রিড-অনলি প্রিভিউয়ার। একটি ফাইল মুছে ফেললে তা অ্যাপের রিসাইকেল বিনে ৩০ দিনের জন্য যায়।">ExtBox is a read-only previewer. Deleting a file moves it to the in-app recycle bin for 30 days.</p>
+    <h2 data-en="Liability" data-bn="দায়">Liability</h2>
+    <p data-en="The developers are not liable for data loss. Keep backups of important files." data-bn="ডেভেলপাররা ডেটা হারানোর জন্য দায়ী নন। গুরুত্বপূর্ণ ফাইলের ব্যাকআপ রাখুন।">The developers are not liable for data loss. Keep backups of important files.</p>
+    <p class="meta" data-en="Last updated: placeholder date." data-bn="সর্বশেষ আপডেট: প্লেসহোল্ডার তারিখ।">Last updated: placeholder date.</p>
   </div>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-legal">
+        <span>ExtBox - Offline file previewer</span>
+        <a href="index.html" data-en="Home" data-bn="হোম">Home</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const langBtn = document.getElementById('langToggle');
+    let lang = 'en';
+    function applyLang() {
+      document.querySelectorAll('[data-en]').forEach(el => {
+        el.textContent = lang === 'en' ? el.dataset.en : el.dataset.bn;
+      });
+      langBtn.textContent = lang === 'en' ? 'BN' : 'EN';
+    }
+    langBtn.addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; applyLang(); });
+    applyLang();
+  </script>
 </body>
 </html>
