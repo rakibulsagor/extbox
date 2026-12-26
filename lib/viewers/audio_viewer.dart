@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'viewer_top_bar.dart';
+
 class AudioViewer extends StatefulWidget {
   final String uri;
   final String name;
@@ -56,7 +58,7 @@ class _AudioViewerState extends State<AudioViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
+      appBar: ViewerTopBar(uri: widget.uri, name: widget.name),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
 import '../core/services/saf_service.dart';
+import 'viewer_top_bar.dart';
 
 class PdfViewer extends StatefulWidget {
   final String uri;
@@ -57,7 +58,8 @@ class _PdfViewerState extends State<PdfViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
+      appBar: ViewerTopBar(
+          uri: widget.uri, name: widget.name, size: widget.size),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

@@ -4,6 +4,7 @@ import 'package:open_filex/open_filex.dart';
 
 import '../core/services/saf_service.dart';
 import '../core/utils.dart';
+import 'viewer_top_bar.dart';
 
 class TextViewer extends StatefulWidget {
   final String uri;
@@ -59,7 +60,8 @@ class _TextViewerState extends State<TextViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
+      appBar: ViewerTopBar(
+          uri: widget.uri, name: widget.name, size: widget.size),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

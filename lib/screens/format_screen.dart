@@ -573,8 +573,10 @@ class _FormatScreenState extends State<FormatScreen> {
           Expanded(
             child: Text(
               _query.isEmpty
-                  ? '${items.length} FILE${items.length == 1 ? '' : 'S'}'
+                  ? 'ALL ${widget.spec.extLabel.toUpperCase()} ACROSS DEVICE'
                   : '${items.length} RESULT${items.length == 1 ? '' : 'S'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppText.detailsMedium.copyWith(
                 color: context.subtextColor,
                 letterSpacing: 0.8,
@@ -614,6 +616,22 @@ class _FormatScreenState extends State<FormatScreen> {
               ),
             ),
           ),
+          PopupMenuButton<String>(
+            tooltip: 'More',
+            icon: Icon(Icons.more_horiz,
+                size: 20, color: context.onSurfaceColor),
+            onSelected: (v) {
+              if (v == 'refresh') {
+                _refresh();
+              } else if (v == 'select') {
+                setState(() => _selectionMode = true);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'refresh', child: Text('Rescan device')),
+              PopupMenuItem(value: 'select', child: Text('Select multiple')),
+            ],
+          ),
         ],
       ),
     );
@@ -650,7 +668,7 @@ class _FormatScreenState extends State<FormatScreen> {
         crossAxisCount: 2,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
-        childAspectRatio: 0.95,
+        childAspectRatio: 0.82,
       ),
       itemCount: items.length,
       itemBuilder: (ctx, i) => _gridItem(items[i]),
@@ -671,26 +689,23 @@ class _FormatScreenState extends State<FormatScreen> {
             width: selected ? 2 : 1,
           ),
         ),
-        padding: const EdgeInsets.all(8),
+        clipBehavior: Clip.antiAlias,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      color: context.bgColor,
-                      alignment: Alignment.center,
-                      child: _thumb(e),
-                    ),
+                  Container(
+                    color: context.bgColor,
+                    alignment: Alignment.center,
+                    child: _thumb(e),
                   ),
                   if (_selectionMode)
                     Positioned(
-                      top: 4,
-                      left: 4,
+                      top: 8,
+                      left: 8,
                       child: Container(
                         width: 24,
                         height: 24,
@@ -708,13 +723,45 @@ class _FormatScreenState extends State<FormatScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 6),
-            Text(e.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppText.details.copyWith(color: context.onSurfaceColor)),
-            Text(formatBytes(e.length),
-                style: AppText.details.copyWith(color: context.subtextColor)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(e.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.fileNameMedium.copyWith(
+                              fontSize: 14,
+                              color: context.onSurfaceColor,
+                            )),
+                        const SizedBox(height: 2),
+                        Text('${formatBytes(e.length)} · ${p.dirname(e.uri)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.details
+                                .copyWith(color: context.subtextColor)),
+                      ],
+                    ),
+                  ),
+                  if (!_selectionMode)
+                    SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'More actions',
+                        icon: Icon(Icons.more_vert,
+                            size: 18, color: context.subtextColor),
+                        onPressed: () => _showActions(e),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

@@ -129,10 +129,22 @@ const List<FormatSpec> extraCatalog = [
       icon: Icons.article),
   FormatSpec(
       id: 'mkv',
-      name: 'MKV',
+      name: 'MKV Video',
       extLabel: '.mkv',
       exts: ['mkv'],
       icon: Icons.movie),
+  FormatSpec(
+      id: 'flac',
+      name: 'FLAC Audio',
+      extLabel: '.flac',
+      exts: ['flac'],
+      icon: Icons.graphic_eq),
+  FormatSpec(
+      id: 'heic',
+      name: 'HEIC Photo',
+      extLabel: '.heic',
+      exts: ['heic'],
+      icon: Icons.image),
   FormatSpec(
       id: 'webm',
       name: 'WEBM',

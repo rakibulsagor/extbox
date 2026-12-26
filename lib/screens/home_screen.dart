@@ -31,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _loading = true;
   bool _refreshing = false;
   bool _scanned = false;
+  int _tab = 0; // 0 = Home, 1 = Extras
 
   @override
   void initState() {
@@ -89,13 +90,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _openExtras() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ExtrasScreen()),
-    ).then((_) => _reloadExtras());
-  }
-
   void _openSettings() {
     Navigator.push(
       context,
@@ -105,7 +99,9 @@ class _HomeScreenState extends State<HomeScreen> {
           onThemeChanged: widget.onThemeChanged,
         ),
       ),
-    );
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   void _openSearch() {
@@ -124,22 +120,14 @@ class _HomeScreenState extends State<HomeScreen> {
         titleSpacing: 16,
         title: Row(
           children: [
-            const Icon(Icons.inventory_2, color: kGold, size: 26),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset('design/extbox-logo.png',
+                  width: 28, height: 28, fit: BoxFit.cover),
+            ),
             const SizedBox(width: 8),
             Text('ExtBox',
                 style: AppText.title.copyWith(color: context.onSurfaceColor)),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: context.surfaceColor,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: context.outlineColor),
-              ),
-              child: Text('Local',
-                  style: AppText.detailsMedium
-                      .copyWith(color: context.subtextColor)),
-            ),
           ],
         ),
         shape: Border(bottom: BorderSide(color: context.outlineColor)),
@@ -177,8 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Search files',
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: Icon(Icons.search,
-                size: 22, color: context.onSurfaceColor),
+            icon: Icon(Icons.search, size: 22, color: context.onSurfaceColor),
             onPressed: _openSearch,
           ),
           PopupMenuButton<String>(
@@ -234,25 +221,77 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.28,
-              ),
-              itemCount: _formats.length,
-              itemBuilder: (ctx, i) => _formatCard(_formats[i]),
+          : IndexedStack(
+              index: _tab,
+              children: [
+                _homeTab(context),
+                ExtrasView(onChanged: _reloadExtras),
+              ],
             ),
       bottomNavigationBar: _bottomBar(context),
     );
   }
 
+  Widget _homeTab(BuildContext context) {
+    final formats = _formats;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('${formats.length} FORMATS',
+                  style: AppText.detailsMedium.copyWith(
+                    color: context.subtextColor,
+                    letterSpacing: 0.8,
+                  )),
+              GestureDetector(
+                onTap: () => setState(() => _tab = 1),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: context.surfaceColor,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: context.outlineColor),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.tune,
+                          size: 16, color: context.onSurfaceColor),
+                      const SizedBox(width: 4),
+                      Text('Edit',
+                          style: AppText.detailsMedium
+                              .copyWith(color: context.onSurfaceColor)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 1.32,
+            ),
+            itemCount: formats.length,
+            itemBuilder: (ctx, i) => _formatCard(formats[i]),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _formatCard(FormatSpec spec) {
-    final count = _scanned
-        ? MediaIndexService.instance.countForSpec(spec)
-        : 0;
+    final count =
+        _scanned ? MediaIndexService.instance.countForSpec(spec) : 0;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openFormat(spec),
@@ -307,13 +346,17 @@ class _HomeScreenState extends State<HomeScreen> {
           height: 64,
           child: Row(
             children: [
-              _navItem(context, Icons.home, 'Home', true, () {}),
-              _navItem(context, Icons.folder, 'Extras', false, _openExtras),
+              _navItem(context, Icons.home, 'Home', _tab == 0, () {
+                setState(() => _tab = 0);
+              }),
+              _navItem(context, Icons.folder, 'Extras', _tab == 1, () {
+                setState(() => _tab = 1);
+              }),
               Expanded(
                 child: Center(
                   child: SizedBox(
-                    width: 48,
-                    height: 48,
+                    width: 52,
+                    height: 52,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: kGold,
@@ -321,7 +364,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: EdgeInsets.zero,
                         shape: const CircleBorder(),
                       ),
-                      onPressed: _openExtras,
+                      onPressed: () => setState(() => _tab = 1),
                       child: const Icon(Icons.add, size: 26),
                     ),
                   ),
@@ -343,13 +386,30 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: onTap,
         child: SizedBox(
           height: 64,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Icon(icon, size: 22, color: color),
-              const SizedBox(height: 4),
-              Text(label,
-                  style: AppText.detailsMedium.copyWith(color: color)),
+              if (active)
+                Positioned(
+                  top: 0,
+                  child: Container(
+                    width: 32,
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: kGold,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  const SizedBox(height: 4),
+                  Text(label,
+                      style: AppText.detailsMedium.copyWith(color: color)),
+                ],
+              ),
             ],
           ),
         ),

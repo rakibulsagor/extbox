@@ -48,6 +48,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
       case FileKind.image:
         return ImageViewer(
           initialUri: widget.uri,
+          name: widget.name,
+          size: widget.size,
           imageUris: widget.imageUris.isEmpty ? [widget.uri] : widget.imageUris,
           initialIndex: widget.imageIndex,
         );

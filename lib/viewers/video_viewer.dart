@@ -4,6 +4,8 @@ import 'package:chewie/chewie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import 'viewer_top_bar.dart';
+
 class VideoViewer extends StatefulWidget {
   final String uri;
   final String name;
@@ -68,7 +70,7 @@ class _VideoViewerState extends State<VideoViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.name)),
+      appBar: ViewerTopBar(uri: widget.uri, name: widget.name),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

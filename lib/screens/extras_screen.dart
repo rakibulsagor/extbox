@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/formats.dart';
+import '../core/services/media_index_service.dart';
 import '../core/services/storage_service.dart';
 import '../core/theme.dart';
 
-class ExtrasScreen extends StatefulWidget {
-  const ExtrasScreen({super.key});
+/// Extras tab content, embedded inside the Home shell.
+class ExtrasView extends StatefulWidget {
+  final VoidCallback? onChanged;
+  const ExtrasView({super.key, this.onChanged});
 
   @override
-  State<ExtrasScreen> createState() => _ExtrasScreenState();
+  State<ExtrasView> createState() => _ExtrasViewState();
 }
 
-class _ExtrasScreenState extends State<ExtrasScreen> {
+class _ExtrasViewState extends State<ExtrasView> {
   final _storage = AppStorage();
   final _customController = TextEditingController();
   final _searchController = TextEditingController();
@@ -41,7 +44,10 @@ class _ExtrasScreenState extends State<ExtrasScreen> {
     });
   }
 
-  Future<void> _save() => _storage.saveExtraExts(_added);
+  Future<void> _save() async {
+    await _storage.saveExtraExts(_added);
+    widget.onChanged?.call();
+  }
 
   List<FormatSpec> get _allSpecs {
     final list = <FormatSpec>[...extraCatalog];
@@ -107,72 +113,75 @@ class _ExtrasScreenState extends State<ExtrasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Extras',
-            style: AppText.title.copyWith(color: context.onSurfaceColor)),
-        shape: Border(bottom: BorderSide(color: context.outlineColor)),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: _inputField(context)),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 48,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: kGold,
-                          foregroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: _addCustom,
-                        icon: const Icon(Icons.add, size: 20),
-                        label: Text('Add', style: AppText.fileNameMedium),
-                      ),
-                    ),
-                  ],
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('ADD CUSTOM FORMAT',
+                style: AppText.detailsMedium.copyWith(
+                  color: context.subtextColor,
+                  letterSpacing: 0.8,
+                )),
+            Text('Pinned to Home',
+                style: AppText.details.copyWith(color: context.subtextColor)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: _inputField(context)),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 48,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: kGold,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text('Add a custom extension to Home, for example .svg, .log, .ini',
-                    style:
-                        AppText.details.copyWith(color: context.subtextColor)),
-                const SizedBox(height: 16),
-                _searchField(context),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('AVAILABLE FORMATS',
-                        style: AppText.detailsMedium.copyWith(
-                          color: context.subtextColor,
-                          letterSpacing: 0.8,
-                        )),
-                    Text('${_added.length} added to Home',
-                        style: AppText.details
-                            .copyWith(color: context.accentTextColor)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (_visible.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32),
-                    child: Center(
-                      child: Text('No formats match your search',
-                          style: AppText.fileName
-                              .copyWith(color: context.subtextColor)),
-                    ),
-                  )
-                else
-                  ..._visible.map(_row),
-              ],
+                onPressed: _addCustom,
+                icon: const Icon(Icons.add, size: 20),
+                label: Text('Add', style: AppText.fileNameMedium),
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('AVAILABLE FORMATS',
+                style: AppText.detailsMedium.copyWith(
+                  color: context.subtextColor,
+                  letterSpacing: 0.8,
+                )),
+            Text('${_added.length} added to Home',
+                style: AppText.details
+                    .copyWith(color: context.accentTextColor)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _searchField(context),
+        const SizedBox(height: 12),
+        if (_visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Center(
+              child: Text('No formats match your search',
+                  style:
+                      AppText.fileName.copyWith(color: context.subtextColor)),
+            ),
+          )
+        else
+          ..._visible.map(_row),
+      ],
     );
   }
 
@@ -231,19 +240,19 @@ class _ExtrasScreenState extends State<ExtrasScreen> {
 
   Widget _row(FormatSpec s) {
     final added = _isAdded(s);
+    final count = MediaIndexService.instance.countForSpec(s);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _toggle(s),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         constraints: const BoxConstraints(minHeight: 48),
         decoration: BoxDecoration(
           color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: added ? kGold : context.outlineColor,
-            width: added ? 1.5 : 1,
           ),
         ),
         child: Row(
@@ -254,24 +263,53 @@ class _ExtrasScreenState extends State<ExtrasScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.name,
-                      style: AppText.fileNameMedium
-                          .copyWith(color: context.onSurfaceColor)),
-                  Text(s.extLabel,
-                      style: AppText.mono
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(s.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.fileNameMedium
+                                .copyWith(color: context.onSurfaceColor)),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(s.extLabel,
+                          style: AppText.mono
+                              .copyWith(color: context.subtextColor)),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text('$count file${count == 1 ? '' : 's'} found',
+                      style: AppText.details
                           .copyWith(color: context.subtextColor)),
                 ],
               ),
             ),
-            Text(added ? 'Added' : 'Add',
-                style: AppText.detailsMedium.copyWith(
-                  color: added ? context.accentTextColor : context.subtextColor,
-                )),
-            const SizedBox(width: 6),
-            Icon(
-              added ? Icons.check_circle : Icons.add_circle_outline,
-              size: 22,
-              color: added ? context.accentTextColor : context.subtextColor,
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 40,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: added
+                      ? context.surfaceElevatedColor
+                      : kGold,
+                  foregroundColor:
+                      added ? context.onSurfaceColor : Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(0, 40),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: added
+                        ? BorderSide(color: context.outlineColor)
+                        : BorderSide.none,
+                  ),
+                ),
+                onPressed: () => _toggle(s),
+                child: Text(
+                  added ? 'Remove' : '+ Add',
+                  style: AppText.detailsMedium,
+                ),
+              ),
             ),
           ],
         ),

@@ -63,7 +63,11 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.inventory_2, color: kGold, size: 26),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.asset('design/extbox-logo.png',
+                        width: 28, height: 28, fit: BoxFit.cover),
+                  ),
                   const SizedBox(width: 8),
                   Text('ExtBox',
                       style: AppText.title
@@ -75,16 +79,10 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen>
               ),
               Column(
                 children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: context.surfaceColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: context.outlineColor),
-                    ),
-                    child: const Icon(Icons.inventory_2,
-                        color: kGold, size: 36),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Image.asset('design/extbox-logo.png',
+                        width: 96, height: 96, fit: BoxFit.cover),
                   ),
                   const SizedBox(height: 24),
                   Text(
