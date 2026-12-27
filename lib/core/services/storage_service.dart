@@ -17,6 +17,7 @@ class AppStorage {
   static const _kViewMode = 'view_mode'; // 'grid' | 'list'
   static const _kSort = 'sort'; // name|date|size|type
   static const _kExtraExts = 'extra_exts';
+  static const _kFormatOrder = 'format_order';
 
   SharedPreferences? _prefs;
   Future<SharedPreferences> get _p async =>
@@ -140,5 +141,19 @@ class AppStorage {
   Future<void> saveExtraExts(List<String> exts) async {
     final p = await _p;
     await p.setString(_kExtraExts, jsonEncode(exts));
+  }
+
+  // ---- Home format order (list of format ids) ----
+  Future<List<String>> loadFormatOrder() async {
+    final p = await _p;
+    final raw = p.getString(_kFormatOrder);
+    if (raw == null) return [];
+    final list = jsonDecode(raw) as List<dynamic>;
+    return list.map((e) => e.toString()).toList();
+  }
+
+  Future<void> saveFormatOrder(List<String> ids) async {
+    final p = await _p;
+    await p.setString(_kFormatOrder, jsonEncode(ids));
   }
 }

@@ -99,7 +99,7 @@ class SettingsScreen extends StatelessWidget {
                         style: AppText.fileNameMedium
                             .copyWith(color: context.onSurfaceColor)),
                     const SizedBox(height: 2),
-                    Text('Version 1.0.6 · No internet · No account',
+                    Text('Version 1.0.7 · No internet · No account',
                         style: AppText.details
                             .copyWith(color: context.subtextColor)),
                   ],

@@ -28,9 +28,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final _storage = AppStorage();
   List<String> _extraExts = [];
+  List<String> _formatOrder = [];
   bool _loading = true;
   bool _refreshing = false;
   bool _scanned = false;
+  bool _editMode = false;
   int _tab = 0; // 0 = Home, 1 = Extras
 
   @override
@@ -41,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _init() async {
     _extraExts = await _storage.loadExtraExts();
+    _formatOrder = await _storage.loadFormatOrder();
     await MediaIndexService.instance.ensureLoaded();
     if (!mounted) return;
     setState(() {
@@ -78,7 +81,31 @@ class _HomeScreenState extends State<HomeScreen> {
       if (list.any((s) => s.id == spec.id)) continue;
       list.add(spec);
     }
-    return list;
+    if (_formatOrder.isEmpty) return list;
+    final byId = {for (final s in list) s.id: s};
+    final ordered = <FormatSpec>[];
+    for (final id in _formatOrder) {
+      final spec = byId.remove(id);
+      if (spec != null) ordered.add(spec);
+    }
+    for (final spec in list) {
+      if (byId.containsKey(spec.id)) ordered.add(spec);
+    }
+    return ordered;
+  }
+
+  void _toggleEdit() {
+    setState(() => _editMode = !_editMode);
+  }
+
+  void _reorderFormats(int oldIndex, int newIndex) {
+    final formats = _formats;
+    final moved = formats.removeAt(oldIndex);
+    formats.insert(newIndex, moved);
+    setState(() {
+      _formatOrder = formats.map((s) => s.id).toList();
+    });
+    _storage.saveFormatOrder(_formatOrder);
   }
 
   void _openFormat(FormatSpec spec) {
@@ -241,30 +268,40 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('${formats.length} FORMATS',
+              Text(_editMode
+                  ? 'DRAG TO REORDER'
+                  : '${formats.length} FORMATS',
                   style: AppText.detailsMedium.copyWith(
                     color: context.subtextColor,
                     letterSpacing: 0.8,
                   )),
               GestureDetector(
-                onTap: () => setState(() => _tab = 1),
+                onTap: _toggleEdit,
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: context.surfaceColor,
+                    color: _editMode ? kGold : context.surfaceColor,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: context.outlineColor),
+                    border: Border.all(
+                      color: _editMode ? kGold : context.outlineColor,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.tune,
-                          size: 16, color: context.onSurfaceColor),
+                      Icon(_editMode ? Icons.check : Icons.tune,
+                          size: 16,
+                          color: _editMode
+                              ? Colors.black
+                              : context.onSurfaceColor),
                       const SizedBox(width: 4),
-                      Text('Edit',
-                          style: AppText.detailsMedium
-                              .copyWith(color: context.onSurfaceColor)),
+                      Text(_editMode ? 'Done' : 'Edit',
+                          style: AppText.detailsMedium.copyWith(
+                            color: _editMode
+                                ? Colors.black
+                                : context.onSurfaceColor,
+                          )),
                     ],
                   ),
                 ),
@@ -273,19 +310,82 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         Expanded(
-          child: GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 1.32,
-            ),
-            itemCount: formats.length,
-            itemBuilder: (ctx, i) => _formatCard(formats[i]),
-          ),
+          child: _editMode
+              ? _reorderList(context, formats)
+              : GridView.builder(
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.32,
+                  ),
+                  itemCount: formats.length,
+                  itemBuilder: (ctx, i) => _formatCard(formats[i]),
+                ),
         ),
       ],
+    );
+  }
+
+  Widget _reorderList(BuildContext context, List<FormatSpec> formats) {
+    return ReorderableListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      buildDefaultDragHandles: false,
+      itemCount: formats.length,
+      onReorderItem: _reorderFormats,
+      proxyDecorator: (child, index, animation) => Material(
+        color: Colors.transparent,
+        elevation: 0,
+        child: child,
+      ),
+      itemBuilder: (ctx, i) {
+        final spec = formats[i];
+        final count =
+            _scanned ? MediaIndexService.instance.countForSpec(spec) : 0;
+        return Container(
+          key: ValueKey(spec.id),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: context.outlineColor),
+          ),
+          child: Row(
+            children: [
+              Icon(spec.icon, size: 22, color: context.accentTextColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(spec.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.fileNameMedium
+                            .copyWith(color: context.onSurfaceColor)),
+                    const SizedBox(height: 2),
+                    Text('${spec.extLabel} · $count file${count == 1 ? '' : 's'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.details
+                            .copyWith(color: context.subtextColor)),
+                  ],
+                ),
+              ),
+              ReorderableDragStartListener(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(Icons.drag_handle,
+                      size: 24, color: context.subtextColor),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
