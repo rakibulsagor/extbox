@@ -171,13 +171,16 @@ img { max-width: 100%; display: block; }
   text-align: left;
 }
 .store-card .card-img {
-  aspect-ratio: 1/1;
+  aspect-ratio: 16/9;
   background: var(--color-parchment);
   border-radius: var(--radius-sm);
   margin-bottom: 16px;
   display: flex; align-items: center; justify-content: center;
-  color: var(--color-ink-muted-48);
+  color: var(--color-ink);
   font-size: 12px;
+}
+.store-card .card-img svg {
+  width: 72px; height: 72px; display: block;
 }
 .store-card .card-name { font-size: 17px; font-weight: 600; line-height: 1.24; letter-spacing: -0.374px; color: var(--color-ink); margin-bottom: 4px; }
 .store-card .card-price { font-size: 17px; font-weight: 400; line-height: 1.47; letter-spacing: -0.374px; color: var(--color-ink-muted-80); margin-bottom: 8px; }
@@ -217,19 +220,50 @@ img { max-width: 100%; display: block; }
 
 .shot-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 24px;
-  margin: 32px 0;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 40px 32px;
+  margin: 40px 0 32px;
   align-items: start;
 }
 .shot-card { margin: 0; text-align: center; }
 .shot-frame {
-  background: var(--color-parchment);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  position: relative;
+  background: linear-gradient(145deg, #3a3a3c, #1c1c1e);
+  border-radius: 46px;
+  padding: 12px;
+  box-shadow: 0 0 0 2px #56565a, 0 20px 44px rgba(0,0,0,0.28);
 }
-.shot-frame img { width: 100%; height: auto; display: block; }
+.shot-frame::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 116px;
+  width: 4px;
+  height: 48px;
+  border-radius: 3px 0 0 3px;
+  background: #4a4a4e;
+  box-shadow: 0 76px 0 0 #4a4a4e;
+}
+.shot-frame::after {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #060606;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+  z-index: 2;
+}
+.shot-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 35px;
+  background: var(--color-black);
+}
 .shot-label {
   margin-top: 10px;
   font-size: 14px;
